@@ -388,7 +388,7 @@
   .nav-field optgroup { background: #0b1220; color: #94a3b8; font-style: normal; }
 </style>
 <style id="garde-lisibilite-select">:root{color-scheme:dark;}select{background-color:#0f172a !important;color:#f8fafc !important;border:1px solid #334155;color-scheme:dark;}select option,select optgroup{background-color:#0f172a !important;color:#f8fafc !important;}</style>
-</head>
+<style id="sparc-hud-non-overlap">#btn-hud-float{right:auto!important;left:348px!important;bottom:12px!important;z-index:22;}@media(max-width:980px){#btn-hud-float{left:12px!important;}}</style><script>if(window.self!==window.top){document.documentElement.classList.add('in-hub-iframe');}</script><style>html.in-hub-iframe #btnMetro{display:none!important;}</style></head>
 <body>
 <div id="viewport"></div>
 <div id="labels-3d"></div>
@@ -440,8 +440,7 @@
             <option value="btn-toggle-hud">🙈 Tout masquer (H)</option>
           </optgroup>
           <optgroup label="Navigation">
-            <option value="link-labo-vitrine">⭐ Vitrine 10 €</option>
-            <option value="__metro">← Métro</option>
+            <option value="__portail">← Portail</option>
           </optgroup>
         </select>
       </label>
@@ -6074,7 +6073,7 @@ if (navTools) {
     const cible = navTools.value;
     navTools.value = "";
     if (!cible) return;
-    if (cible === "__metro") {
+    if (cible === "__portail") {
       window.location.href = "https://matourdecontrole.fr/";
       return;
     }

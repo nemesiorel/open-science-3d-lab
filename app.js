@@ -264,3 +264,18 @@ window.observatoirePublic = { switchWorld, setLabo: (on) => { state.labo = Boole
 const initWorld = new URLSearchParams(window.location.search).get("world");
 if (initWorld && WORLDS[initWorld]) { switchWorld(initWorld); } else { configureSliderForWorld(); updateTopContextualControls(); renderUnderstand(); }
 setInterval(syncControlsFromIframe, 650);
+
+const btnMethods = document.getElementById("btn-methods");
+const methodsDrawer = document.getElementById("methods-drawer");
+function setMethods(open) {
+  if (!methodsDrawer || !btnMethods) return;
+  if (open) { setUnderstand(false); setGuide(false); }
+  methodsDrawer.classList.toggle("open", open);
+  backdrop.classList.toggle("open", open || state.understandOpen);
+  btnMethods.classList.toggle("active", open);
+  btnMethods.setAttribute("aria-expanded", String(open));
+}
+if (btnMethods) btnMethods.addEventListener("click", () => setMethods(!methodsDrawer.classList.contains("open")));
+document.getElementById("md-close")?.addEventListener("click", () => setMethods(false));
+backdrop.addEventListener("click", () => setMethods(false));
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") setMethods(false); });

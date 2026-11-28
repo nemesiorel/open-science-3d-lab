@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # SIG-NOMINOMI | Author: KAMDEM FOTSO Patrick (nominomi) | B64: bm9taW5vbWktcGF0cmljay1jcmVhdGlvbi1zb3V2ZXJhaW5lLTIwMjY= | SHA256: af6152e817c761ccf74e9430053b2bd172802a3df02fd8a9bc8a13a415d40433 | KeyFP: f652572dc278490f
-"""test comportemental HTTP et securite pour open-science-3d-lab."""  # [NON SOURCÉ]
+"""test comportemental HTTP, pedagogique et securite pour open-science-3d-lab."""  # [NON SOURCÉ]
 import functools
 import http.server
 import json
@@ -64,6 +64,31 @@ class TestOpenScience3DLab(unittest.TestCase):  # [NON SOURCÉ]
             if route.endswith(".json"):
                 json.loads(body.decode("utf-8"))
 
+    def test_pedagogie_equations_et_zero_reliquat_interne(self):  # [NON SOURCÉ]
+        with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:  # [NON SOURCÉ]
+            hub = f.read()  # [NON SOURCÉ]
+        for marker in (  # [NON SOURCÉ]
+            "btn-methods",  # [NON SOURCÉ]
+            "methods-drawer",  # [NON SOURCÉ]
+            "AIC",  # [NON SOURCÉ]
+            "BIC",  # [NON SOURCÉ]
+            "1/(d+1)",  # [NON SOURCÉ]
+            "./pipelines/calcul_sparc_zero_dogme.py",  # [NON SOURCÉ]
+            "./pipelines/calcul_aic_bic_residus.py",  # [NON SOURCÉ]
+            "./pipelines/calcul_observatoire_terre.py",  # [NON SOURCÉ]
+            "./pipelines/generer_catalogue_elements.py",  # [NON SOURCÉ]
+            "./pipelines/solveur_zauner_sic.py",  # [NON SOURCÉ]
+        ):
+            self.assertIn(marker, hub, marker)  # [NON SOURCÉ]
+        for rel in ("index.html", "terre/index.html", "soleil/index.html", "sparc/index.html", "elements/index.html"):  # [NON SOURCÉ]
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:  # [NON SOURCÉ]
+                txt = f.read()  # [NON SOURCÉ]
+            for reliquat in ("← Métro", "Vitrine 10 €", 'value="__metro"'):  # [NON SOURCÉ]
+                self.assertNotIn(reliquat, txt, f"{reliquat} {rel}")  # [NON SOURCÉ]
+        with open(os.path.join(ROOT, "sparc/index.html"), encoding="utf-8") as f:  # [NON SOURCÉ]
+            sparc = f.read()  # [NON SOURCÉ]
+        self.assertIn("sparc-hud-non-overlap", sparc)  # [NON SOURCÉ]
+
     def test_aucune_fuite_locale_ou_privee(self):
         interdits = [
             "/modules/observatoire-",
@@ -87,7 +112,8 @@ class TestOpenScience3DLab(unittest.TestCase):  # [NON SOURCÉ]
         for rel in cibles:
             p = os.path.join(ROOT, rel)
             self.assertTrue(os.path.isfile(p), rel)
-            txt = open(p, encoding="utf-8").read()
+            with open(p, encoding="utf-8") as f:  # [NON SOURCÉ]
+                txt = f.read()  # [NON SOURCÉ]
             for mot in interdits:
                 self.assertNotIn(mot, txt, f"{mot} {rel}")  # [NON SOURCÉ]
 
