@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<!-- SIG-NOMINOMI | Author: KAMDEM FOTSO Patrick (nominomi) | Observatoire Éléments 3D — Matière, Vivant & Nature -->
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="author" content="KAMDEM FOTSO Patrick (nominomi)" />
+<title>Observatoire Éléments 3D — Matière, Vivant &amp; Nature (118 éléments)</title>
+<style>
+  :root {
+    --bg: #020612;
+    --panel: rgba(8, 15, 30, 0.90);
+    --border: rgba(56, 189, 248, 0.30);
+    --border-soft: rgba(148, 163, 184, 0.22);
+    --cyan: #38bdf8;
+    --gold: #fbbf24;
+    --green: #10b981;
+    --teal: #14b8a6;
+    --violet: #a78bfa;
+    --amber: #f59e0b;
+    --red: #f43f5e;
+    --slate: #64748b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #viewport { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; z-index: 1; }
+  #viewport:active { cursor: grabbing; }
+
+  #labelsLayer { position: fixed; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
+  .node-label {
+    position: absolute; transform: translate(-50%, -115%); pointer-events: auto; cursor: pointer;
+    background: rgba(6, 12, 26, 0.86); border: 1px solid rgba(148,163,184,0.34);
+    border-radius: 6px; padding: 2px 6px; font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    color: #f8fafc; box-shadow: 0 3px 10px rgba(0,0,0,0.5); transition: transform 0.12s, border-color 0.12s;
+  }
+  .node-label.on { transform: translate(-50%, -115%) scale(1.18); border-color: #fff; box-shadow: 0 0 14px rgba(56,189,248,0.75); z-index: 20; }
+  .node-label.essentiel { border-color: rgba(16,185,129,0.75); color: #a7f3d0; }
+  .node-label.oligo, .node-label.benefique { border-color: rgba(56,189,248,0.75); color: #bae6fd; }
+  .node-label.toxique { border-color: rgba(244,63,94,0.85); color: #fecdd3; }
+  .node-label.radioactif { border-color: rgba(245,158,11,0.85); color: #fde68a; }
+  .node-label.jamais_teste { border-color: rgba(167,139,250,0.75); color: #ddd6fe; }
+
+  .topbar {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 13px; backdrop-filter: blur(10px);
+  }
+  .brand h1 { font-size: 13.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--cyan); font-weight: 800; }
+  .brand span { font-size: 11px; color: var(--muted); }
+  .actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    background: rgba(15, 23, 42, 0.92); color: var(--text); border: 1px solid rgba(148, 163, 184, 0.28);
+    padding: 5px 10px; border-radius: 8px; font-size: 11.8px; font-weight: 600; cursor: pointer;
+    text-decoration: none; transition: all 0.15s ease; white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--cyan); color: #fff; }
+  .chip.active { background: rgba(56, 189, 248, 0.22); border-color: var(--cyan); color: #e0f2fe; }
+  .chip.gold { border-color: rgba(251,191,36,0.55); color: #fef08a; }
+  .chip.gold.active { background: rgba(251,191,36,0.22); border-color: var(--gold); }
+  .chip.link { border-color: var(--cyan); color: #bae6fd; }
+
+  .panel {
+    position: fixed; z-index: 15; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 13px; backdrop-filter: blur(10px);
+    max-height: calc(100vh - 156px); overflow-y: auto;
+  }
+  .panel-left { top: 68px; left: 10px; width: 320px; }
+  .panel-right { top: 68px; right: 10px; width: 380px; }
+  .panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cyan); margin-bottom: 8px; }
+
+  .search {
+    width: 100%; background: rgba(15,23,42,0.92); border: 1px solid rgba(148,163,184,0.32);
+    border-radius: 8px; padding: 6px 10px; color: #f8fafc; font-size: 12px; margin-bottom: 8px; outline: none;
+  }
+  .search:focus { border-color: var(--cyan); }
+  select.ctrl-sel {
+    width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid rgba(148,163,184,0.35);
+    border-radius: 8px; padding: 6px 8px; font-size: 12px; margin-bottom: 7px; color-scheme: dark;
+  }
+
+  .filter-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .fbtn {
+    background: rgba(15,23,42,0.85); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25);
+    border-radius: 999px; padding: 3px 8px; font-size: 10.8px; font-weight: 700; cursor: pointer;
+  }
+  .fbtn.active { background: rgba(56,189,248,0.22); border-color: var(--cyan); color: #fff; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+  .stat { background: rgba(15, 23, 42, 0.85); border-radius: 8px; padding: 5px 4px; text-align: center; border: 1px solid rgba(148,163,184,0.18); }
+  .stat b { display: block; font-size: 14px; }
+  .stat span { font-size: 9.2px; color: var(--muted); text-transform: uppercase; }
+
+  .elem-list { display: flex; flex-direction: column; gap: 4px; max-height: 44vh; overflow-y: auto; padding-right: 2px; }
+  .elem-item {
+    display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px;
+    background: rgba(15,23,42,0.58); border-left: 3px solid var(--cyan); cursor: pointer; transition: background 0.14s;
+  }
+  .elem-item:hover, .elem-item.on { background: rgba(56,189,248,0.18); }
+  .elem-sym { width: 32px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; background: rgba(2,6,23,0.75); flex-shrink: 0; }
+  .elem-meta { min-width: 0; flex: 1; }
+  .elem-meta .t { font-size: 12px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .elem-meta .s { font-size: 10.2px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .hero-elem { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--border-soft); }
+  .hero-tile {
+    width: 58px; height: 58px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(15,23,42,0.95); border: 2px solid var(--cyan); flex-shrink: 0;
+  }
+  .hero-tile .z { font-size: 10px; color: var(--muted); line-height: 1; }
+  .hero-tile .sym { font-size: 22px; font-weight: 900; line-height: 1.1; }
+  .hero-tile .mass { font-size: 9.5px; color: var(--muted); }
+  .hero-info h3 { font-size: 16px; font-weight: 800; color: #fff; }
+  .hero-info p { font-size: 11.2px; color: var(--muted); margin-top: 2px; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10.5px; font-weight: 700; margin-top: 4px; }
+  .b-vital, .b-essentiel { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid var(--green); }
+  .b-medical, .b-oligo, .b-benefique { background: rgba(56,189,248,0.2); color: #bae6fd; border: 1px solid var(--cyan); }
+  .b-neutre, .b-non_essentiel { background: rgba(148,163,184,0.2); color: #e2e8f0; border: 1px solid var(--slate); }
+  .b-toxique { background: rgba(244,63,94,0.2); color: #fda4af; border: 1px solid var(--red); }
+  .b-mortel { background: rgba(225,29,72,0.32); color: #ffe4e6; border: 1px solid #fb7185; }
+  .b-radiotoxique, .b-radioactif { background: rgba(245,158,11,0.22); color: #fde68a; border: 1px solid var(--amber); }
+  .b-inconnu, .b-jamais_teste { background: rgba(167,139,250,0.22); color: #ddd6fe; border: 1px solid var(--violet); }
+
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 9px; }
+  .tab { background: rgba(15,23,42,0.85); color: var(--muted); border: 1px solid var(--border-soft); border-radius: 7px; padding: 5px 4px; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
+  .tab.active { background: rgba(56,189,248,0.22); border-color: var(--cyan); color: #fff; }
+
+  .card { background: rgba(15,23,42,0.72); border: 1px solid rgba(148,163,184,0.18); border-radius: 9px; padding: 8px 10px; margin-bottom: 7px; }
+  .card h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cyan); margin-bottom: 4px; }
+  .card p { font-size: 12px; line-height: 1.48; color: #dbeafe; }
+  .forme-row { border-left: 3px solid var(--cyan); padding: 6px 8px; background: rgba(2,6,23,0.55); border-radius: 0 7px 7px 0; margin-bottom: 6px; }
+  .forme-row .fn { font-size: 12px; font-weight: 700; color: #fff; display: flex; justify-content: space-between; gap: 6px; align-items: center; }
+  .forme-row .fi { font-size: 11.5px; color: #cbd5e1; margin-top: 3px; line-height: 1.42; }
+
+  .rx-card { border-left: 3px solid var(--gold); padding: 7px 9px; background: rgba(2,6,23,0.62); border-radius: 0 8px 8px 0; margin-bottom: 7px; cursor: pointer; }
+  .rx-card:hover { background: rgba(56,189,248,0.14); }
+  .rx-eq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--gold); }
+  .rx-meta { font-size: 11.2px; color: #cbd5e1; margin-top: 3px; line-height: 1.4; }
+
+  .reactor-box { background: rgba(15,23,42,0.78); border: 1px solid rgba(251,191,36,0.35); border-radius: 10px; padding: 9px; margin-bottom: 8px; }
+  .reactor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .preset-wrap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+
+  .story-bar {
+    position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid rgba(251,191,36,0.35); border-radius: 12px;
+    padding: 8px 13px; backdrop-filter: blur(10px);
+  }
+  .story-steps { display: flex; gap: 5px; flex-wrap: wrap; }
+  .story-text { flex: 1 1 360px; font-size: 12px; color: #e2e8f0; line-height: 1.4; }
+  .story-text b { color: var(--gold); }
+  .hide { display: none !important; }
+  .hud-restore { position: fixed; top: 12px; right: 12px; z-index: 30; }
+  @media (max-width: 1120px) { .panel-left { width: 265px; } .panel-right { width: 310px; } }
+  @media (max-width: 780px) { .panel-left, .panel-right { display: none; } }
+</style>
+<style id="garde-lisibilite-select">:root{color-scheme:dark;}select{background-color:#0f172a !important;color:#f8fafc !important;border:1px solid #334155;color-scheme:dark;}select option,select optgroup{background-color:#0f172a !important;color:#f8fafc !important;}</style>
+</head>
+<body>
+
+<canvas id="viewport"></canvas>
+<div id="labelsLayer"></div>
+<button class="chip gold hud-restore hide" id="btnRestoreHud">👁️ Afficher HUD (H)</button>
+
+<div class="topbar" id="topbar">
+  <div class="brand">
+    <h1>⚛️ Observatoire Éléments 3D — Matière, Vivant &amp; Nature</h1>
+    <span>118 éléments (H → Og) · Spéciations chimiques · Vivant, Microbes, Nature &amp; Réacteur A + B</span>
+  </div>
+  <div class="actions">
+    <button class="chip active" id="btnModeTable">🧊 Tableau 3D</button>
+    <button class="chip" id="btnModeSphere">🧬 Sphère Vivant</button>
+    <button class="chip" id="btnModeReseau">⚡ Réseau Réactions</button>
+    <button class="chip gold" id="btnModeReacteur">🧪 Réacteur A + B</button>
+    <button class="chip" id="btnGuide">▶ Visite guidée</button>
+    <button class="chip" id="btnSpin">⏸ Rotation</button>
+    <button class="chip" id="btnHudToggle" title="Tout cacher / afficher (touche H)">👁️ HUD (H)</button>
+    <a class="chip link" id="btnMetro" href="https://matourdecontrole.fr/">← Métro</a>
+  </div>
+</div>
+
+<aside class="panel panel-left" id="panelLeft">
+  <h2 id="leftTitle">Explorer les 118 éléments</h2>
+  <div class="stats" id="statsBar">
+    <div class="stat"><b style="color:#10b981" id="stVital">27</b><span>Vivant</span></div>
+    <div class="stat"><b style="color:#38bdf8" id="stAutres">41</b><span>Testés</span></div>
+    <div class="stat"><b style="color:#f43f5e" id="stDanger">31</b><span>Tox/Rad</span></div>
+    <div class="stat"><b style="color:#a78bfa" id="stSuper">19</b><span>100–118</span></div>
+  </div>
+
+  <div id="reactorControls" class="reactor-box hide">
+    <div style="font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:6px">🧪 CHOISIR DEUX ÉLÉMENTS (A + B)</div>
+    <div class="reactor-grid">
+      <select id="selElemA" class="ctrl-sel" aria-label="Élément A"></select>
+      <select id="selElemB" class="ctrl-sel" aria-label="Élément B"></select>
+    </div>
+    <div class="preset-wrap" id="reactorPresets"></div>
+  </div>
+
+  <div id="networkControls" class="filter-row hide">
+    <button class="fbtn active" data-rxtype="all">Toutes (45)</button>
+    <button class="fbtn" data-rxtype="vivant">🧬 Vivant</button>
+    <button class="fbtn" data-rxtype="nature">🌿 Nature</button>
+    <button class="fbtn" data-rxtype="explosif">💥 Explosif</button>
+    <button class="fbtn" data-rxtype="toxique">☠️ Toxique</button>
+    <button class="fbtn" data-rxtype="medical">💊 Médical</button>
+  </div>
+
+  <input class="search" id="searchBox" type="search" placeholder="Chercher H, Cl, Xénon, cyanure, IRM, ADN..." />
+  <div class="filter-row" id="statusFilters">
+    <button class="fbtn active" data-filter="all">Tous (118)</button>
+    <button class="fbtn" data-filter="vivant">🧬 Essentiels</button>
+    <button class="fbtn" data-filter="toxique">☠️ Toxiques</button>
+    <button class="fbtn" data-filter="radioactif">☢️ Radioactifs</button>
+    <button class="fbtn" data-filter="jamais_teste">🔬 100–118</button>
+  </div>
+
+  <div class="elem-list" id="elemList"></div>
+</aside>
+
+<aside class="panel panel-right" id="panelRight">
+  <div id="detailContent"></div>
+</aside>
+
+<div class="story-bar" id="storyBar">
+  <div class="story-steps" id="storySteps"></div>
+  <div class="story-text" id="storyText"><b>Observatoire Éléments 3D :</b> clique un élément en 3D ou teste une paire dans le Réacteur A + B pour voir comment sa forme chimique change tout pour le vivant et la nature.</div>
+</div>
+
+<script type="module">
+import * as THREE from "../vendor/three.module.js";
+
+const STATUT_COLORS = {
+  essentiel: 0x10b981,
+  oligo: 0x14b8a6,
+  benefique: 0x38bdf8,
+  non_essentiel: 0x64748b,
+  toxique: 0xf43f5e,
+  radioactif: 0xf59e0b,
+  jamais_teste: 0xa78bfa
+};
+const STATUT_LABELS = {
+  essentiel: "🧬 Indispensable au vivant",
+  oligo: "🧬 Oligo-élément essentiel",
+  benefique: "🔹 Bénéfique / Médical / Microbien",
+  non_essentiel: "⚪ Non essentiel (testé)",
+  toxique: "☠️ Toxique chimique",
+  radioactif: "☢️ Radioactif / Radiotoxique",
+  jamais_teste: "🔬 Superlourd jamais testé (100–118)"
+};
+const RX_COLORS = {
+  vivant: 0x10b981,
+  nature: 0x38bdf8,
+  explosif: 0xf97316,
+  toxique: 0xf43f5e,
+  medical: 0xfbbf24,
+  industrie: 0xa78bfa
+};
+const ACTES = [
+  { titre: "Acte 1 · Les 6 briques CHNOPS", mode: "sphere", elem: "C", text: "<b>Acte 1 :</b> Au cœur de la sphère vivante, 6 éléments (C, H, N, O, P, S) représentent ~97 % de la masse de tout être vivant, épaulés par ~20 électrolytes et oligo-éléments." },
+  { titre: "Acte 2 · Paradoxe Cl₂ vs Cl⁻", mode: "reacteur", a: "Na", b: "Cl", text: "<b>Acte 2 :</b> La forme chimique change tout ! Le sodium explose dans l'eau et le dichlore Cl₂ est un gaz mortel — ensemble, ils forment le sel NaCl (Na⁺ + Cl⁻), vital pour nos neurones." },
+  { titre: "Acte 3 · Poisons & Médecine", mode: "table", elem: "Pt", text: "<b>Acte 3 :</b> Le platine pur est inerte (pacemakers), mais en complexe cisplatine il guérit >90 % des cancers du testicule. Le gadolinium libre est toxique, chélaté il illumine nos IRM." },
+  { titre: "Acte 4 · Gaz noble & Cerveau (Xe)", mode: "table", elem: "Xe", text: "<b>Acte 4 :</b> Même un gaz chimiquement « inerte » agit sur le vivant : le xénon (Z=54) bloque physiquement les récepteurs NMDA et sert d'anesthésiant général !" },
+  { titre: "Acte 5 · Frontière 100–118", mode: "sphere", elem: "Og", text: "<b>Acte 5 :</b> Du fermium (100) à l'oganesson (118, demi-vie 0,7 ms), personne n'a jamais pu tester ces éléments sur une cellule : ils se désintègrent avant d'exister en quantité visible." }
+];
+const REACTOR_PRESETS = [
+  ["Na", "Cl"], ["H", "O"], ["Fe", "O"], ["Hg", "C"], ["Hg", "Se"],
+  ["C", "N"], ["Pt", "Cl"], ["Cs", "F"], ["Xe", "F"], ["U", "O"], ["Og", "C"]
+];
+
+let CATALOG = null;
+let ELEMENTS = [];
+let BY_SYM = {};
+let REACTIONS = [];
+
+let currentMode = "table"; // table | sphere | reseau | reacteur
+let currentFilter = "all";
+let currentRxFilter = "all";
+let currentTab = "vivant"; // vivant | nature | formes | reactions
+let selectedSym = "C";
+let reactorA = "Na";
+let reactorB = "Cl";
+let autoSpin = false;
+let hudHidden = false;
+let activeActe = -1;
+
+// Retour Métro compatible iframe Argon
+const btnMetro = document.getElementById("btnMetro");
+btnMetro.addEventListener("click", (ev) => {
+  if (window.parent && window.parent !== window && typeof window.parent.fermerApp === "function") {
+    ev.preventDefault();
+    window.parent.fermerApp();
+  }
+});
+
+// Three.js Setup
+const canvas = document.getElementById("viewport");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x020612, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x020612, 0.011);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 260);
+let camTarget = new THREE.Vector3(0, 0, 0);
+let spherical = { theta: 0.15, phi: 1.18, radius: 33 };
+let targetSpherical = { ...spherical };
+
+const amb = new THREE.AmbientLight(0x94a3b8, 0.85);
+scene.add(amb);
+const dir1 = new THREE.DirectionalLight(0xe0f2fe, 1.35);
+dir1.position.set(22, 34, 26);
+scene.add(dir1);
+const dir2 = new THREE.DirectionalLight(0xfbbf24, 0.55);
+dir2.position.set(-25, -12, -20);
+scene.add(dir2);
+
+// Starfield subtil
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(700 * 3);
+for (let i = 0; i < 700; i++) {
+  const r = 55 + Math.random() * 90;
+  const t = Math.random() * Math.PI * 2;
+  const p = Math.acos(2 * Math.random() - 1);
+  starPos[i * 3] = r * Math.sin(p) * Math.cos(t);
+  starPos[i * 3 + 1] = r * Math.cos(p);
+  starPos[i * 3 + 2] = r * Math.sin(p) * Math.sin(t);
+}
+starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x64748b, size: 0.28, transparent: true, opacity: 0.55 })));
+
+// Groupes 3D
+const mainGroup = new THREE.Group();
+scene.add(mainGroup);
+const shellsGroup = new THREE.Group();
+scene.add(shellsGroup);
+const linksGroup = new THREE.Group();
+scene.add(linksGroup);
+const reactorGroup = new THREE.Group();
+scene.add(reactorGroup);
+
+const elemMeshes = [];
+const elemTargetPos = new Map();
+const labelEls = new Map();
+const labelsLayer = document.getElementById("labelsLayer");
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+
+function tableCoords(e) {
+  let col = e.groupe;
+  let row = e.periode;
+  if (e.z >= 57 && e.z <= 71) { col = 3 + (e.z - 57); row = 8.4; }
+  else if (e.z >= 89 && e.z <= 103) { col = 3 + (e.z - 89); row = 9.6; }
+  const x = (col - 9.5) * 1.48;
+  const y = (4.8 - row) * 1.48;
+  const z = (e.z >= 57 && e.z <= 71) || (e.z >= 89 && e.z <= 103) ? 1.8 : 0;
+  return new THREE.Vector3(x, y, z);
+}
+
+function sphereCoords(e, idxInBucket, bucketSize) {
+  const radii = {
+    essentiel: 4.2,
+    oligo: 6.2,
+    benefique: 8.6,
+    non_essentiel: 11.4,
+    toxique: 14.5,
+    radioactif: 16.8,
+    jamais_teste: 20.4
+  };
+  const r = radii[e.statut_vivant] || 11;
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const y = 1 - ((idxInBucket + 0.5) / Math.max(1, bucketSize)) * 2;
+  const rad = Math.sqrt(Math.max(0, 1 - y * y));
+  const theta = golden * idxInBucket + (e.z * 0.17);
+  return new THREE.Vector3(Math.cos(theta) * rad * r, y * r, Math.sin(theta) * rad * r);
+}
+
+function networkCoords(e, i) {
+  const involved = REACTIONS.some(r => r.a === e.symbole || r.b === e.symbole);
+  if (involved) {
+    const angle = (i / 118) * Math.PI * 2 * 3;
+    const r = 10.5 + (e.periode - 4) * 1.1;
+    const y = (e.groupe - 9.5) * 0.45;
+    return new THREE.Vector3(Math.cos(angle) * r, y, Math.sin(angle) * r);
+  }
+  const a2 = (i / 118) * Math.PI * 2;
+  return new THREE.Vector3(Math.cos(a2) * 21, -8, Math.sin(a2) * 21);
+}
+
+function buildShellRings() {
+  shellsGroup.clear();
+  const defs = [
+    { r: 5.5, col: 0x10b981, op: 0.22 },
+    { r: 10.5, col: 0x38bdf8, op: 0.16 },
+    { r: 15.8, col: 0xf43f5e, op: 0.16 },
+    { r: 20.5, col: 0xa78bfa, op: 0.18 }
+  ];
+  for (const d of defs) {
+    const geo = new THREE.SphereGeometry(d.r, 28, 20);
+    const mat = new THREE.MeshBasicMaterial({ color: d.col, wireframe: true, transparent: true, opacity: d.op });
+    shellsGroup.add(new THREE.Mesh(geo, mat));
+  }
+  shellsGroup.visible = false;
+}
+
+function buildReactionArcs() {
+  linksGroup.clear();
+  for (const rx of REACTIONS) {
+    if (currentMode === "reseau" && currentRxFilter !== "all" && rx.type !== currentRxFilter) continue;
+    const pA = elemTargetPos.get(rx.a);
+    const pB = elemTargetPos.get(rx.b);
+    if (!pA || !pB) continue;
+    const mid = pA.clone().add(pB).multiplyScalar(0.5);
+    mid.multiplyScalar(1.25);
+    mid.y += 2.2;
+    const curve = new THREE.QuadraticBezierCurve3(pA, mid, pB);
+    const pts = curve.getPoints(24);
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const highlight = rx.a === selectedSym || rx.b === selectedSym;
+    const mat = new THREE.LineBasicMaterial({
+      color: RX_COLORS[rx.type] || 0x38bdf8,
+      transparent: true,
+      opacity: highlight ? 0.95 : (currentMode === "reseau" ? 0.45 : 0.22)
+    });
+    linksGroup.add(new THREE.Line(geo, mat));
+  }
+  linksGroup.visible = (currentMode === "sphere" || currentMode === "reseau");
+}
+
+function electronShells(z) {
+  const caps = [2, 8, 18, 32, 32, 18, 8];
+  const res = [];
+  let rem = z;
+  for (const c of caps) {
+    if (rem <= 0) break;
+    const take = Math.min(rem, c);
+    res.push(take);
+    rem -= take;
+  }
+  return res;
+}
+
+function buildAtom3D(elem, xOffset) {
+  const g = new THREE.Group();
+  g.position.set(xOffset, 0, 0);
+  const col = STATUT_COLORS[elem.statut_vivant] || 0x38bdf8;
+  const nuc = new THREE.Mesh(
+    new THREE.SphereGeometry(1.15, 24, 24),
+    new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.45, roughness: 0.3, metalness: 0.25 })
+  );
+  g.add(nuc);
+
+  const shells = electronShells(elem.z);
+  const electrons = [];
+  shells.forEach((count, si) => {
+    const r = 2.0 + si * 0.72;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(r, 0.025, 8, 64),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.26 })
+    );
+    ring.rotation.x = Math.PI / 2 + (si % 3) * 0.35;
+    ring.rotation.y = si * 0.4;
+    g.add(ring);
+
+    const nShow = Math.min(count, 10);
+    for (let k = 0; k < nShow; k++) {
+      const eMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 10, 10),
+        new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+      );
+      g.add(eMesh);
+      electrons.push({ mesh: eMesh, r, angle: (k / nShow) * Math.PI * 2, speed: 0.9 / (1 + si * 0.35), tiltX: ring.rotation.x, tiltY: ring.rotation.y });
+    }
+  });
+  g.userData.electrons = electrons;
+  return g;
+}
+
+function buildReactorScene() {
+  reactorGroup.clear();
+  const eA = BY_SYM[reactorA];
+  const eB = BY_SYM[reactorB];
+  if (!eA || !eB) return;
+
+  const atomA = buildAtom3D(eA, -6.2);
+  const atomB = buildAtom3D(eB, 6.2);
+  reactorGroup.add(atomA, atomB);
+
+  const info = analyzePair(eA, eB);
+  const beamCol = info.color;
+  for (let i = 0; i < 5; i++) {
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-4.5, 0, 0),
+      new THREE.Vector3(0, (i - 2) * 1.1, ((i % 2) ? 1 : -1) * 1.3),
+      new THREE.Vector3(4.5, 0, 0)
+    );
+    const geo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(28));
+    const mat = new THREE.LineBasicMaterial({ color: beamCol, transparent: true, opacity: 0.8 });
+    reactorGroup.add(new THREE.Line(geo, mat));
+  }
+  const core = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.85, 1),
+    new THREE.MeshStandardMaterial({ color: beamCol, emissive: beamCol, emissiveIntensity: 0.7, wireframe: true })
+  );
+  core.name = "reactorCore";
+  reactorGroup.add(core);
+}
+
+function analyzePair(eA, eB) {
+  if (eA.symbole === eB.symbole) {
+    return {
+      sourceType: "Corps pur",
+      equation: `${eA.symbole} + ${eA.symbole} → ${eA.symbole}₂ / réseau ${eA.etat_20c}`,
+      produit: `Corps pur (${eA.nom})`,
+      type: eA.statut_vivant === "jamais_teste" ? "toxique" : "nature",
+      violence: "douce",
+      color: 0x38bdf8,
+      effet_vivant: eA.vivant.humain,
+      effet_nature: eA.nature.eau_air,
+      source: "Propriétés élémentaires IUPAC"
+    };
+  }
+  const exact = REACTIONS.find(r => (r.a === eA.symbole && r.b === eB.symbole) || (r.a === eB.symbole && r.b === eA.symbole));
+  if (exact) {
+    return { ...exact, sourceType: "Réaction cataloguée sourcée", color: RX_COLORS[exact.type] || 0xfbbf24 };
+  }
+  if (eA.z >= 100 || eB.z >= 100) {
+    return {
+      sourceType: "Limite physique mesurée",
+      equation: `${eA.symbole} + ${eB.symbole} → désintégration avant réaction macroscopique`,
+      produit: "Aucune expérience macroscopique possible",
+      type: "toxique",
+      violence: "douce",
+      color: 0xa78bfa,
+      effet_vivant: `Impossible à tester sur un être vivant : ${eA.z >= 100 ? eA.nom : eB.nom} a une demi-vie trop brève (${eA.z >= 100 ? eA.demi_vie : eB.demi_vie}) et n'existe qu'en quelques atomes isolés.`,
+      effet_nature: "Absent de la nature terrestre.",
+      source: "IAEA / Physique nucléaire"
+    };
+  }
+  if (eA.famille === "gaz_noble" || eB.famille === "gaz_noble") {
+    return {
+      sourceType: "Comportement périodique attendu",
+      equation: `${eA.symbole} + ${eB.symbole} → pas de réaction spontanée`,
+      produit: "Mélange non réactif (couche électronique saturée)",
+      type: "nature",
+      violence: "douce",
+      color: 0x64748b,
+      effet_vivant: "Les gaz nobles ont une couche de valence complète : pas de liaison chimique spontanée en milieu biologique (seules des interactions physiques type anesthésie au Xénon existent).",
+      effet_nature: "Restent séparés dans des conditions normales de température et pression.",
+      source: "Loi périodique (couches fermées)"
+    };
+  }
+  const enA = eA.electronegativite ?? 1.5;
+  const enB = eB.electronegativite ?? 1.5;
+  const diff = Math.abs(enA - enB);
+  const fams = [eA.famille, eB.famille];
+  if (fams.includes("alcalin") && fams.includes("halogene")) {
+    return {
+      sourceType: "Comportement périodique attendu",
+      equation: `2 ${eA.symbole} + ${eB.symbole}₂ → 2 ${eA.symbole}${eB.symbole} (sel ionique)`,
+      produit: `Halogénure alcalin (ΔEN = ${diff.toFixed(2)})`,
+      type: "explosif",
+      violence: "extreme",
+      color: 0xf97316,
+      effet_vivant: "Réaction très exothermique formant un sel ionique soluble ; l'impact biologique dépend des ions libres formés.",
+      effet_nature: "Liaison ionique forte, cristaux cubiques solubles dans l'eau.",
+      source: "Échelle de Pauling / Loi périodique"
+    };
+  }
+  if (diff >= 1.7) {
+    return {
+      sourceType: "Comportement périodique attendu",
+      equation: `${eA.symbole} + ${eB.symbole} → composé majoritairement ionique (ΔEN = ${diff.toFixed(2)})`,
+      produit: "Sel / Oxyde / Halogénure ionique",
+      type: "nature",
+      violence: "vive",
+      color: 0x38bdf8,
+      effet_vivant: `Fort transfert d'électrons attendu (ΔEN = ${diff.toFixed(2)}). La toxicité réelle dépendra de la solubilité du sel formé dans l'eau biologique.`,
+      effet_nature: "Tendance à former des minéraux cristallins stables.",
+      source: "Échelle de Pauling"
+    };
+  }
+  if (fams.every(f => f.includes("metal") || f === "lanthanide" || f === "actinide")) {
+    return {
+      sourceType: "Comportement périodique attendu",
+      equation: `${eA.symbole} + ${eB.symbole} → alliage métallique / intermétallique`,
+      produit: `Alliage ${eA.symbole}–${eB.symbole}`,
+      type: "industrie",
+      violence: "douce",
+      color: 0xa78bfa,
+      effet_vivant: "À température ambiante, deux métaux solides ne réagissent pas ; fondus ensemble ils forment un alliage (ex. prothèses, amalgames).",
+      effet_nature: "Liaisons métalliques délocalisées.",
+      source: "Métallurgie / Loi périodique"
+    };
+  }
+  return {
+    sourceType: "Comportement périodique attendu",
+    equation: `${eA.symbole} + ${eB.symbole} → liaison covalente / complexe (ΔEN = ${diff.toFixed(2)})`,
+    produit: `Composé covalent ou complexe ${eA.symbole}–${eB.symbole}`,
+    type: "nature",
+    violence: "douce",
+    color: 0x10b981,
+    effet_vivant: `Partage d'électrons (ΔEN = ${diff.toFixed(2)}). Peut nécessiter une activation thermique ou une enzyme spécifique en milieu vivant.`,
+    effet_nature: "Dépend de la température, du pH et du potentiel redox du milieu.",
+    source: "Échelle de Pauling"
+  };
+}
+
+function computeTargets() {
+  const buckets = {};
+  for (const e of ELEMENTS) {
+    buckets[e.statut_vivant] = buckets[e.statut_vivant] || [];
+    buckets[e.statut_vivant].push(e);
+  }
+  ELEMENTS.forEach((e, idx) => {
+    let pos;
+    if (currentMode === "table") pos = tableCoords(e);
+    else if (currentMode === "sphere") {
+      const arr = buckets[e.statut_vivant];
+      pos = sphereCoords(e, arr.indexOf(e), arr.length);
+    } else if (currentMode === "reseau") pos = networkCoords(e, idx);
+    else pos = tableCoords(e);
+    elemTargetPos.set(e.symbole, pos);
+  });
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById("btnModeTable").classList.toggle("active", mode === "table");
+  document.getElementById("btnModeSphere").classList.toggle("active", mode === "sphere");
+  document.getElementById("btnModeReseau").classList.toggle("active", mode === "reseau");
+  document.getElementById("btnModeReacteur").classList.toggle("active", mode === "reacteur");
+
+  document.getElementById("reactorControls").classList.toggle("hide", mode !== "reacteur");
+  document.getElementById("networkControls").classList.toggle("hide", mode !== "reseau");
+  document.getElementById("statusFilters").classList.toggle("hide", mode === "reacteur" || mode === "reseau");
+
+  mainGroup.visible = (mode !== "reacteur");
+  reactorGroup.visible = (mode === "reacteur");
+  shellsGroup.visible = (mode === "sphere");
+
+  if (mode === "table") {
+    targetSpherical = { theta: 0.05, phi: 1.46, radius: 30 };
+    autoSpin = false;
+  } else if (mode === "sphere") {
+    targetSpherical = { theta: 0.45, phi: 1.15, radius: 34 };
+    autoSpin = true;
+  } else if (mode === "reseau") {
+    targetSpherical = { theta: 0.3, phi: 1.05, radius: 31 };
+    autoSpin = true;
+  } else {
+    targetSpherical = { theta: 0.08, phi: 1.35, radius: 19 };
+    autoSpin = false;
+    buildReactorScene();
+  }
+  document.getElementById("btnSpin").textContent = autoSpin ? "⏸ Rotation" : "▶ Rotation";
+
+  computeTargets();
+  buildReactionArcs();
+  renderLeftList();
+  renderRightPanel();
+}
+
+function matchesFilter(e) {
+  const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
+  if (currentFilter === "vivant" && !["essentiel", "oligo", "benefique"].includes(e.statut_vivant)) return false;
+  if (currentFilter === "toxique" && e.statut_vivant !== "toxique") return false;
+  if (currentFilter === "radioactif" && !e.radioactif) return false;
+  if (currentFilter === "jamais_teste" && e.statut_vivant !== "jamais_teste") return false;
+  if (!q) return true;
+  const blob = `${e.z} ${e.symbole} ${e.nom} ${e.famille} ${e.vivant.humain} ${e.vivant.microbes} ${e.nature.eau_air} ${e.formes.map(f => f.forme + " " + f.impact_vivant).join(" ")}`.toLowerCase();
+  return blob.includes(q);
+}
+
+function renderLeftList() {
+  const list = document.getElementById("elemList");
+  const leftTitle = document.getElementById("leftTitle");
+  list.innerHTML = "";
+
+  if (currentMode === "reseau") {
+    leftTitle.textContent = "Réactions Élément ↔ Élément";
+    const q = (document.getElementById("searchBox").value || "").trim().toLowerCase();
+    const filtered = REACTIONS.filter(r => {
+      if (currentRxFilter !== "all" && r.type !== currentRxFilter) return false;
+      if (!q) return true;
+      return `${r.a} ${r.b} ${r.equation} ${r.produit} ${r.effet_vivant}`.toLowerCase().includes(q);
+    });
+    for (const r of filtered) {
+      const div = document.createElement("div");
+      div.className = "rx-card";
+      div.innerHTML = `<div class="rx-eq">${r.equation}</div><div class="rx-meta"><b>${r.produit}</b> · ${r.effet_vivant.slice(0, 95)}…</div>`;
+      div.onclick = () => { reactorA = r.a; reactorB = r.b; syncReactorSelects(); setMode("reacteur"); };
+      list.appendChild(div);
+    }
+    return;
+  }
+
+  leftTitle.textContent = currentMode === "reacteur" ? "Cliquer pour mettre en A ou B" : "Explorer les 118 éléments";
+  const visibleSet = new Set();
+  for (const e of ELEMENTS) {
+    if (!matchesFilter(e)) continue;
+    visibleSet.add(e.symbole);
+    const colHex = "#" + (STATUT_COLORS[e.statut_vivant] || 0x38bdf8).toString(16).padStart(6, "0");
+    const div = document.createElement("div");
+    div.className = "elem-item" + (e.symbole === selectedSym ? " on" : "");
+    div.style.borderLeftColor = colHex;
+    div.innerHTML = `
+      <div class="elem-sym" style="color:${colHex}">${e.symbole}</div>
+      <div class="elem-meta">
+        <div class="t">${e.z}. ${e.nom}</div>
+        <div class="s">${e.formes.length} forme(s) · ${e.etat_20c}${e.radioactif ? " · ☢️" : ""}</div>
+      </div>`;
+    div.onclick = () => {
+      if (currentMode === "reacteur") {
+        reactorB = reactorA;
+        reactorA = e.symbole;
+        syncReactorSelects();
+        buildReactorScene();
+        renderRightPanel();
+      } else {
+        selectElement(e.symbole);
+      }
+    };
+    list.appendChild(div);
+  }
+
+  // Mettre à jour l'opacité des cubes 3D selon filtre
+  for (const m of elemMeshes) {
+    const ok = visibleSet.has(m.userData.sym);
+    m.material.opacity = ok ? 0.94 : 0.14;
+    m.material.transparent = !ok;
+  }
+}
+
+function renderRightPanel() {
+  const box = document.getElementById("detailContent");
+  if (currentMode === "reacteur") {
+    const eA = BY_SYM[reactorA];
+    const eB = BY_SYM[reactorB];
+    const info = analyzePair(eA, eB);
+    box.innerHTML = `
+      <h2>🧪 Résultat du Réacteur 3D</h2>
+      <div class="card" style="border-color:rgba(251,191,36,0.45)">
+        <div style="font-size:10.5px;color:#fbbf24;font-weight:700;text-transform:uppercase">${info.sourceType} · Violence : ${info.violence}</div>
+        <div class="rx-eq" style="font-size:14px;margin:6px 0">${info.equation}</div>
+        <div style="font-size:13px;font-weight:700;color:#fff">${info.produit}</div>
+      </div>
+      <div class="card"><h4>🧬 Impact sur les êtres vivants</h4><p>${info.effet_vivant}</p></div>
+      <div class="card"><h4>🌿 Impact dans la nature</h4><p>${info.effet_nature}</p></div>
+      <div class="card"><h4>⚛️ Comparaison des deux atomes</h4>
+        <p><b>${eA.z} ${eA.nom} (${eA.symbole}) :</b> ${STATUT_LABELS[eA.statut_vivant]} · EN = ${eA.electronegativite ?? "n/a"} · Couches [${electronShells(eA.z).join(", ")}]</p>
+        <p style="margin-top:6px"><b>${eB.z} ${eB.nom} (${eB.symbole}) :</b> ${STATUT_LABELS[eB.statut_vivant]} · EN = ${eB.electronegativite ?? "n/a"} · Couches [${electronShells(eB.z).join(", ")}]</p>
+      </div>
+      <div style="font-size:10.8px;color:#94a3b8;margin-top:4px">Source : ${info.source}</div>
+    `;
+    return;
+  }
+
+  const e = BY_SYM[selectedSym] || ELEMENTS[5];
+  const colHex = "#" + (STATUT_COLORS[e.statut_vivant] || 0x38bdf8).toString(16).padStart(6, "0");
+  const rxList = REACTIONS.filter(r => r.a === e.symbole || r.b === e.symbole);
+
+  let bodyHtml = "";
+  if (currentTab === "vivant") {
+    bodyHtml = `
+      <div class="card"><h4>👤 Humain &amp; Médecine</h4><p>${e.vivant.humain}</p></div>
+      <div class="card"><h4>🦠 Microbes &amp; Extrémophiles</h4><p>${e.vivant.microbes}</p></div>
+      <div class="card"><h4>🌱 Plantes &amp; Animaux</h4><p>${e.vivant.plantes_animaux}</p></div>
+    `;
+  } else if (currentTab === "nature") {
+    bodyHtml = `
+      <div class="card"><h4>🌊 Eau &amp; Atmosphère</h4><p>${e.nature.eau_air}</p></div>
+      <div class="card"><h4>🪨 Géologie &amp; Minéraux</h4><p>${e.nature.geologie}</p></div>
+      <div class="card"><h4>♻️ Cycle Biogéochimique</h4><p>${e.nature.cycle}</p></div>
+      <div class="card"><h4>📊 Mesures Physiques</h4>
+        <p>État à 20 °C : <b>${e.etat_20c}</b> · Électronégativité Pauling : <b>${e.electronegativite ?? "non mesurée"}</b> · Croûte terrestre : <b>${e.abondance_croute_ppm} ppm</b>${e.demi_vie ? `<br>Demi-vie : <b>${e.demi_vie}</b>` : ""}</p>
+      </div>
+    `;
+  } else if (currentTab === "formes") {
+    bodyHtml = e.formes.map(f => `
+      <div class="forme-row" style="border-left-color:${f.niveau === "vital" ? "#10b981" : f.niveau === "mortel" ? "#f43f5e" : f.niveau === "medical" ? "#38bdf8" : f.niveau === "radiotoxique" ? "#f59e0b" : "#94a3b8"}">
+        <div class="fn"><span>${f.forme}</span><span class="badge b-${f.niveau}">${f.niveau}</span></div>
+        <div class="fi"><i>${f.etat}</i> — ${f.impact_vivant}</div>
+      </div>
+    `).join("");
+  } else {
+    bodyHtml = rxList.length
+      ? rxList.map(r => `
+          <div class="rx-card" data-rxa="${r.a}" data-rxb="${r.b}">
+            <div class="rx-eq">${r.equation}</div>
+            <div class="rx-meta"><b>${r.produit}</b> (${r.conditions})<br>${r.effet_vivant}</div>
+          </div>
+        `).join("")
+      : `<div class="card"><p>Aucune réaction spécifique pré-cataloguée pour ${e.nom}. Ouvre le <b>Réacteur A + B</b> pour simuler sa réaction périodique avec n'importe quel autre élément !</p></div>`;
+    bodyHtml += `<button class="chip gold" style="width:100%;margin-top:6px" id="btnTestInReactor">🧪 Tester ${e.symbole} dans le Réacteur A + B</button>`;
+  }
+
+  box.innerHTML = `
+    <div class="hero-elem">
+      <div class="hero-tile" style="border-color:${colHex}">
+        <span class="z">${e.z}</span>
+        <span class="sym" style="color:${colHex}">${e.symbole}</span>
+        <span class="mass">${e.masse}</span>
+      </div>
+      <div class="hero-info">
+        <h3>${e.nom}</h3>
+        <p>Période ${e.periode} · Groupe ${e.groupe} · ${e.famille.replace("_", " ")}</p>
+        <span class="badge b-${e.statut_vivant}">${STATUT_LABELS[e.statut_vivant]}</span>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab ${currentTab === "vivant" ? "active" : ""}" data-tab="vivant">🧬 Vivant</button>
+      <button class="tab ${currentTab === "nature" ? "active" : ""}" data-tab="nature">🌿 Nature</button>
+      <button class="tab ${currentTab === "formes" ? "active" : ""}" data-tab="formes">⚗️ Formes (${e.formes.length})</button>
+      <button class="tab ${currentTab === "reactions" ? "active" : ""}" data-tab="reactions">⚡ Réact. (${rxList.length})</button>
+    </div>
+    ${bodyHtml}
+  `;
+
+  box.querySelectorAll(".tab").forEach(b => {
+    b.onclick = () => { currentTab = b.dataset.tab; renderRightPanel(); };
+  });
+  box.querySelectorAll(".rx-card").forEach(c => {
+    c.onclick = () => {
+      reactorA = c.dataset.rxa;
+      reactorB = c.dataset.rxb;
+      syncReactorSelects();
+      setMode("reacteur");
+    };
+  });
+  const btnRx = document.getElementById("btnTestInReactor");
+  if (btnRx) {
+    btnRx.onclick = () => {
+      reactorA = e.symbole;
+      reactorB = e.symbole === "O" ? "Fe" : "O";
+      syncReactorSelects();
+      setMode("reacteur");
+    };
+  }
+}
+
+function selectElement(sym) {
+  selectedSym = sym;
+  elemMeshes.forEach(m => {
+    const on = m.userData.sym === sym;
+    m.scale.setScalar(on ? 1.32 : 1.0);
+    m.material.emissiveIntensity = on ? 0.65 : 0.16;
+  });
+  labelEls.forEach((el, s) => el.classList.toggle("on", s === sym));
+  buildReactionArcs();
+  renderLeftList();
+  renderRightPanel();
+}
+
+function syncReactorSelects() {
+  document.getElementById("selElemA").value = reactorA;
+  document.getElementById("selElemB").value = reactorB;
+}
+
+function basculerHud() {
+  hudHidden = !hudHidden;
+  ["topbar", "panelLeft", "panelRight", "storyBar"].forEach(id => {
+    document.getElementById(id).classList.toggle("hide", hudHidden);
+  });
+  document.getElementById("btnRestoreHud").classList.toggle("hide", !hudHidden);
+}
+
+function lancerActe(idx) {
+  activeActe = idx;
+  const a = ACTES[idx];
+  document.getElementById("storyText").innerHTML = a.text;
+  document.querySelectorAll("#storySteps .chip").forEach((b, i) => b.classList.toggle("active", i === idx));
+  if (a.mode === "reacteur") {
+    reactorA = a.a;
+    reactorB = a.b;
+    syncReactorSelects();
+    setMode("reacteur");
+  } else {
+    setMode(a.mode);
+    if (a.elem) selectElement(a.elem);
+  }
+}
+
+// Contrôles souris caméra
+let dragging = false, lastX = 0, lastY = 0, moved = false;
+canvas.addEventListener("pointerdown", e => { dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener("pointerup", e => {
+  if (dragging && !moved && currentMode !== "reacteur") {
+    pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(elemMeshes);
+    if (hits.length) selectElement(hits[0].object.userData.sym);
+  }
+  dragging = false;
+});
+window.addEventListener("pointermove", e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+  lastX = e.clientX; lastY = e.clientY;
+  targetSpherical.theta -= dx * 0.0065;
+  targetSpherical.phi = Math.max(0.2, Math.min(Math.PI - 0.2, targetSpherical.phi - dy * 0.0065));
+});
+canvas.addEventListener("wheel", e => {
+  targetSpherical.radius = Math.max(10, Math.min(58, targetSpherical.radius + e.deltaY * 0.018));
+}, { passive: true });
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.key === "h" || e.key === "H") basculerHud();
+});
+
+// Brancher boutons
+document.getElementById("btnModeTable").onclick = () => setMode("table");
+document.getElementById("btnModeSphere").onclick = () => setMode("sphere");
+document.getElementById("btnModeReseau").onclick = () => setMode("reseau");
+document.getElementById("btnModeReacteur").onclick = () => setMode("reacteur");
+document.getElementById("btnHudToggle").onclick = basculerHud;
+document.getElementById("btnRestoreHud").onclick = basculerHud;
+document.getElementById("btnSpin").onclick = () => {
+  autoSpin = !autoSpin;
+  document.getElementById("btnSpin").textContent = autoSpin ? "⏸ Rotation" : "▶ Rotation";
+};
+document.getElementById("btnGuide").onclick = () => lancerActe((activeActe + 1) % ACTES.length);
+document.getElementById("searchBox").addEventListener("input", renderLeftList);
+document.querySelectorAll("#statusFilters .fbtn").forEach(b => {
+  b.onclick = () => {
+    currentFilter = b.dataset.filter;
+    document.querySelectorAll("#statusFilters .fbtn").forEach(x => x.classList.toggle("active", x === b));
+    renderLeftList();
+  };
+});
+document.querySelectorAll("#networkControls .fbtn").forEach(b => {
+  b.onclick = () => {
+    currentRxFilter = b.dataset.rxtype;
+    document.querySelectorAll("#networkControls .fbtn").forEach(x => x.classList.toggle("active", x === b));
+    buildReactionArcs();
+    renderLeftList();
+  };
+});
+
+// Initialisation asynchrone depuis elements_catalogue.json
+async function init() {
+  const res = await fetch("./elements_catalogue.json");
+  CATALOG = await res.json();
+  ELEMENTS = CATALOG.elements;
+  REACTIONS = CATALOG.reactions;
+  ELEMENTS.forEach(e => { BY_SYM[e.symbole] = e; });
+
+  // Compteurs réels
+  const rep = CATALOG.repartition_vivant || {};
+  document.getElementById("stVital").textContent = (rep.essentiel || 0) + (rep.oligo || 0) + (rep.benefique || 0);
+  document.getElementById("stAutres").textContent = rep.non_essentiel || 0;
+  document.getElementById("stDanger").textContent = (rep.toxique || 0) + (rep.radioactif || 0);
+  document.getElementById("stSuper").textContent = rep.jamais_teste || 0;
+
+  // Sélecteurs réacteur + presets
+  const selA = document.getElementById("selElemA");
+  const selB = document.getElementById("selElemB");
+  for (const e of ELEMENTS) {
+    const opt = `<option value="${e.symbole}">${e.z}. ${e.symbole} — ${e.nom}</option>`;
+    selA.insertAdjacentHTML("beforeend", opt);
+    selB.insertAdjacentHTML("beforeend", opt);
+  }
+  syncReactorSelects();
+  selA.onchange = () => { reactorA = selA.value; buildReactorScene(); renderRightPanel(); };
+  selB.onchange = () => { reactorB = selB.value; buildReactorScene(); renderRightPanel(); };
+
+  const preWrap = document.getElementById("reactorPresets");
+  for (const [a, b] of REACTOR_PRESETS) {
+    const btn = document.createElement("button");
+    btn.className = "fbtn";
+    btn.textContent = `${a}+${b}`;
+    btn.onclick = () => { reactorA = a; reactorB = b; syncReactorSelects(); buildReactorScene(); renderRightPanel(); };
+    preWrap.appendChild(btn);
+  }
+
+  // Actes de la barre basse
+  const stepsEl = document.getElementById("storySteps");
+  ACTES.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = `Acte ${i + 1}`;
+    b.onclick = () => lancerActe(i);
+    stepsEl.appendChild(b);
+  });
+
+  // Créer les 118 objets 3D + étiquettes projetées
+  const boxGeo = new THREE.BoxGeometry(1.06, 1.06, 0.72);
+  for (const e of ELEMENTS) {
+    const col = STATUT_COLORS[e.statut_vivant] || 0x38bdf8;
+    const mat = new THREE.MeshStandardMaterial({
+      color: col,
+      emissive: col,
+      emissiveIntensity: 0.16,
+      roughness: 0.32,
+      metalness: 0.28
+    });
+    const mesh = new THREE.Mesh(boxGeo, mat);
+    mesh.userData = { sym: e.symbole, z: e.z };
+    const p0 = tableCoords(e);
+    mesh.position.copy(p0);
+    mainGroup.add(mesh);
+    elemMeshes.push(mesh);
+
+    const lb = document.createElement("div");
+    lb.className = `node-label ${e.statut_vivant}`;
+    lb.textContent = e.symbole;
+    lb.title = `${e.z}. ${e.nom}`;
+    lb.onclick = () => selectElement(e.symbole);
+    labelsLayer.appendChild(lb);
+    labelEls.set(e.symbole, lb);
+  }
+
+  buildShellRings();
+  computeTargets();
+  setMode("table");
+  selectElement("C");
+  animate();
+}
+
+const projVec = new THREE.Vector3();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = performance.now() * 0.001;
+
+  if (autoSpin && !dragging) targetSpherical.theta += 0.0028;
+  spherical.theta += (targetSpherical.theta - spherical.theta) * 0.08;
+  spherical.phi += (targetSpherical.phi - spherical.phi) * 0.08;
+  spherical.radius += (targetSpherical.radius - spherical.radius) * 0.08;
+
+  camera.position.set(
+    camTarget.x + spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta),
+    camTarget.y + spherical.radius * Math.cos(spherical.phi),
+    camTarget.z + spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta)
+  );
+  camera.lookAt(camTarget);
+
+  // Interpolation fluide des 118 éléments
+  if (currentMode !== "reacteur") {
+    for (const m of elemMeshes) {
+      const tp = elemTargetPos.get(m.userData.sym);
+      if (tp) m.position.lerp(tp, 0.09);
+    }
+  } else {
+    reactorGroup.children.forEach(ch => {
+      if (ch.name === "reactorCore") { ch.rotation.y = t * 1.4; ch.rotation.x = t * 0.9; }
+      if (ch.userData && ch.userData.electrons) {
+        for (const el of ch.userData.electrons) {
+          el.angle += el.speed * 0.025;
+          const v = new THREE.Vector3(Math.cos(el.angle) * el.r, Math.sin(el.angle) * el.r, 0);
+          v.applyEuler(new THREE.Euler(el.tiltX, el.tiltY, 0));
+          el.mesh.position.copy(v);
+        }
+      }
+    });
+  }
+
+  renderer.render(scene, camera);
+
+  // Mise à jour des étiquettes 3D projetées
+  const showAll = (currentMode === "table");
+  const keySyms = new Set(["H","C","N","O","P","S","Na","Cl","Fe","Cu","I","Xe","Pt","Au","Hg","Pb","U","Pu","Og",selectedSym]);
+  for (const m of elemMeshes) {
+    const lb = labelEls.get(m.userData.sym);
+    if (!lb) continue;
+    if (currentMode === "reacteur" || (!showAll && !keySyms.has(m.userData.sym) && m.material.opacity < 0.5)) {
+      lb.style.display = "none";
+      continue;
+    }
+    projVec.copy(m.position).project(camera);
+    if (projVec.z > 1) { lb.style.display = "none"; continue; }
+    const x = (projVec.x * 0.5 + 0.5) * window.innerWidth;
+    const y = (-projVec.y * 0.5 + 0.5) * window.innerHeight;
+    if (x < -40 || x > window.innerWidth + 40 || y < -40 || y > window.innerHeight + 40) {
+      lb.style.display = "none";
+      continue;
+    }
+    lb.style.display = "block";
+    lb.style.left = `${x.toFixed(1)}px`;
+    lb.style.top = `${y.toFixed(1)}px`;
+  }
+}
+
+init().catch(err => {
+  document.getElementById("detailContent").innerHTML = `<div class="card"><h4>Erreur de chargement</h4><p>${err.message}</p></div>`;
+});
+</script>
+</body>
+</html>

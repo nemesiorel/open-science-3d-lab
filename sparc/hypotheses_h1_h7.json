@@ -1,0 +1,243 @@
+{
+  "H1": {
+    "africa_soil_earthquakes_m5": 263,
+    "world_earthquakes_m5": 54603,
+    "africa_world_share_pct": 0.48,
+    "tornadoes_us_noaa_spc": 40658,
+    "tornadoes_africa_in_noaa_spc": 0,
+    "wmo_gbon_station_deficit_factor": 8.0,
+    "unesco_2021_ssa_rd_share_pct": 0.42,
+    "unesco_2021_ssa_publications_share_pct": 1.8,
+    "era5_makepe_days_1995_2006": 4383,
+    "era5_makepe_max_gust_kmh": 41.8,
+    "era5_grid_resolution_km": "25-31",
+    "cameroon_tribune_douala_roof_storms": [
+      "2004-04",
+      "2005-04"
+    ],
+    "sources": [
+      "USGS Earthquake Archive 1995-2026 (local CSV)",
+      "NOAA SPC Tornado Archive 1995-2026 (US only, local CSV)",
+      "WMO GBON / SOFF (wmo.int)",
+      "UNESCO Science Report 2021 (unesco.org)",
+      "ECMWF ERA5 Open-Meteo 4.08N 9.74E (1995-2006) & Cameroon Tribune (AllAfrica 2004/2005)"
+    ]
+  },
+  "H2": {
+    "galaxies_analyzed": 174,
+    "median_shear_ratio_inner_over_outer": 4.21,
+    "mean_shear_ratio_inner_over_outer": 13.31,
+    "median_spiral_pitch_proxy_deg": 29.5,
+    "milky_way_t_orbit_inner_myr": 160.3,
+    "milky_way_t_orbit_sun_myr": 216.2,
+    "milky_way_t_orbit_outer_myr": 296.4,
+    "sources": [
+      "Lelli, McGaugh & Schombert (AJ, 2016 — 175 galaxies SPARC locales)",
+      "ESA Gaia DR3 / GRAVITY (R0 = 8.2 kpc, V0 = 233 km/s)",
+      "Jan Oort (1927 — rotation différentielle galactique)"
+    ]
+  },
+  "H3": {
+    "canonical_earth_theia": {
+      "v_kms": 11.2,
+      "angle_deg": 45.0,
+      "ratio_Ek_over_Eg": 0.1553,
+      "regime": "accretion_moon_forming"
+    },
+    "sweep_regimes": [
+      {
+        "v_kms": 10.0,
+        "angle_deg": 45.0,
+        "ratio_Ek_over_Eg": 0.1238,
+        "regime": "accretion_moon_forming"
+      },
+      {
+        "v_kms": 11.2,
+        "angle_deg": 45.0,
+        "ratio_Ek_over_Eg": 0.1553,
+        "regime": "accretion_moon_forming"
+      },
+      {
+        "v_kms": 14.0,
+        "angle_deg": 35.0,
+        "ratio_Ek_over_Eg": 0.2426,
+        "regime": "accretion_moon_forming"
+      },
+      {
+        "v_kms": 18.0,
+        "angle_deg": 20.0,
+        "ratio_Ek_over_Eg": 0.401,
+        "regime": "accretion_moon_forming"
+      },
+      {
+        "v_kms": 11.2,
+        "angle_deg": 72.0,
+        "ratio_Ek_over_Eg": 0.1553,
+        "regime": "hit_and_run"
+      }
+    ],
+    "jackson_wyatt_2012_debris_10myr": {
+      "earth_reaccreted_pct": 20,
+      "venus_accreted_pct": 17,
+      "jupiter_ejected_pct": 8,
+      "condensates_mm_cm_mass_pct": 30,
+      "condensates_depletion_years": 1000,
+      "boulders_up_to_500km_mass_pct": 70,
+      "asymmetric_ring_years": 10000,
+      "axisymmetric_ring_years": 1000000,
+      "earth_return_effect": "Re-bombardement intense pendant 10 millions d'années, refonte locale de la croûte et brassage des volatiles."
+    },
+    "sources": [
+      "Stewart & Leinhardt (ApJ, 2012 — Collisions between gravity-dominated bodies)",
+      "Alan P. Jackson & Mark C. Wyatt (MNRAS, 2012 — Debris from the Moon-forming collision)",
+      "Canup & Asphaug (Nature, 2001) & Kegerreis et al. (ApJL, 2022)"
+    ]
+  },
+  "H4": {
+    "bodele_sahara_dust_leaving_mt_per_year": 182.0,
+    "amazon_dust_deposited_mt_per_year": 27.7,
+    "bodele_phosphorus_tons_per_year": 22000,
+    "lightning_nitrogen_fixation_tg_n_per_year": [
+      2.0,
+      8.0
+    ],
+    "congo_basin_lightning_role": "Majorité des grands foyers mondiaux d'éclairs en Afrique (NASA TRMM/LIS)",
+    "sources": [
+      "Hongbin Yu et al. (Geophysical Research Letters, 2015 — NASA CALIPSO)",
+      "Schumann & Huntrieser (Atmospheric Chemistry and Physics, 2007 — foudre & azote)",
+      "Rachel Albrecht et al. (BAMS, 2016 — NASA TRMM/LIS)"
+    ]
+  },
+  "H5": {
+    "extinction_dates_ma": [
+      444.0,
+      372.0,
+      252.0,
+      201.0,
+      66.0
+    ],
+    "inter_extinction_intervals_myr": [
+      72.0,
+      120.0,
+      51.0,
+      135.0
+    ],
+    "mean_interval_myr": 94.5,
+    "milky_way_orbital_period_myr": 216.2,
+    "fft_dominant_period_myr": 62.5,
+    "fft_dominant_power": 0.0763,
+    "top_spectral_peaks": [
+      {
+        "period_myr": 62.5,
+        "power": 0.0763
+      },
+      {
+        "period_myr": 23.8,
+        "power": 0.0556
+      },
+      {
+        "period_myr": 25.0,
+        "power": 0.032
+      },
+      {
+        "period_myr": 31.2,
+        "power": 0.0317
+      }
+    ],
+    "verdict_methodologique": "Sur seulement 5 extinctions majeures, la puissance spectrale reste statistiquement limitée : test falsifiable prêt à être étendu aux séries fossiles complètes (Sepkoski 2002 / Paleobiology Database).",
+    "sources": [
+      "Raup & Sepkoski (Science, 1982 — Mass Extinctions in the Marine Fossil Record)",
+      "ESA Gaia DR3 / GRAVITY (R0 = 8.2 kpc, V0 = 233 km/s -> T_gal)",
+      "Torsvik et al. (Nature, 2010 — panaches bords LLSVP)"
+    ]
+  },
+  "H6": {
+    "sites_count": 7,
+    "sites": [
+      {
+        "site": "Lost City (Atlantique Nord)",
+        "lat": 30.13,
+        "lon": -42.12,
+        "depth_m": -750,
+        "core_m": 1268,
+        "medium": "Eau de mer + manteau péridotite (serpentinisation H2/CH4)",
+        "source": "Kelley et al. (Nature 2001) & Lissenberg et al. IODP 399 (Science 2024)"
+      },
+      {
+        "site": "Mine de Mponeng (Afrique du Sud)",
+        "lat": -26.44,
+        "lon": 27.43,
+        "depth_m": -3840,
+        "core_m": 3840,
+        "medium": "Eau de fracture radiolyse H2 (Desulforudis audaxviator)",
+        "source": "Chivian & Onstott (Science 2008)"
+      },
+      {
+        "site": "Mine de Kidd Creek (Canada)",
+        "lat": 48.69,
+        "lon": -81.37,
+        "depth_m": -2400,
+        "core_m": 2900,
+        "medium": "Eau liquide isolée > 1,5 milliard d'années riche en H2/soufre",
+        "source": "Sherwood Lollar et al. (Nature 2013 & 2016)"
+      },
+      {
+        "site": "Dallol (Danakil, Éthiopie)",
+        "lat": 14.24,
+        "lon": 40.3,
+        "depth_m": -130,
+        "core_m": 0,
+        "medium": "Saumures hyperacides MgCl2 chaotropiques — barrière absolue à la vie active",
+        "source": "Belilla et al. (Nature Ecology & Evolution 2019)"
+      },
+      {
+        "site": "South Chamorro (Mariannes)",
+        "lat": 13.78,
+        "lon": 146.0,
+        "depth_m": -2930,
+        "core_m": 0,
+        "medium": "Volcan de boue serpentinitique alcaline riche en méthane/hydrogène",
+        "source": "Mottl et al. (Geochemistry Geophysics Geosystems 2003)"
+      },
+      {
+        "site": "Ophiolite de Samail (Oman)",
+        "lat": 22.88,
+        "lon": 58.7,
+        "depth_m": 400,
+        "core_m": 400,
+        "medium": "Sources hyperalcalines à l'air libre produisant H2/CH4 abiotiques",
+        "source": "Kelemen et al. / Oman Drilling Project (2020)"
+      },
+      {
+        "site": "Titan (Lune de Saturne — hors eau)",
+        "lat": 78.0,
+        "lon": 0.0,
+        "depth_m": 0,
+        "core_m": 0,
+        "medium": "Lacs de méthane/éthane liquides à ~94 K (solvant non aqueux)",
+        "source": "Benner, Ricardo & Carrigan (Curr. Opin. Chem. Biol. 2004)"
+      }
+    ],
+    "sources": [
+      "Lissenberg et al. IODP 399 (Science, 2024)",
+      "Chivian & Onstott (Science, 2008)",
+      "Belilla et al. (Nature Ecology & Evolution, 2019)",
+      "Benner et al. (Curr. Opin. Chem. Biol., 2004)"
+    ]
+  },
+  "H7": {
+    "chain_length": 16,
+    "samples_per_group": 40,
+    "rule_chain_mean_assembly_index": 8,
+    "random_chain_mean_assembly_index": 13.57,
+    "three_testable_numbers": {
+      "seuil_emergence_index": 10.79,
+      "ratio_complexite_regle_vs_hasard": 1.7,
+      "indice_max_mesure": 15
+    },
+    "interpretation": "Une chaîne de longueur 16 produite par règle répétitive exige un indice d'assemblage beaucoup plus bas (compression/réutilisation de briques) qu'une chaîne aléatoire pure — signature mesurable d'un processus structuré.",
+    "sources": [
+      "Sharma, Czégel, Lachmann, Kempes, Walker & Cronin (Nature, 2023 — Assembly theory explains and quantifies selection and evolution)"
+    ]
+  }
+}

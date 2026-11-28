@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Observatoire Terre 3D — Séismes, Cyclones &amp; Tornades (1995–2026)</title>
+<style>
+  :root {
+    --bg: #020612;
+    --panel: rgba(8, 15, 30, 0.88);
+    --border: rgba(56, 189, 248, 0.28);
+    --cyan: #38bdf8;
+    --gold: #fbbf24;
+    --orange: #f97316;
+    --red: #f43f5e;
+    --emerald: #34d399;
+    --violet: #a78bfa;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  #viewport { position: fixed; inset: 0; width: 100vw; height: 100vh; cursor: grab; }
+  #viewport:active { cursor: grabbing; }
+
+  /* Barre supérieure observatoire */
+  .topbar {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 14px; backdrop-filter: blur(10px);
+  }
+  .brand { display: flex; flex-direction: column; }
+  .brand h1 { font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cyan); font-weight: 700; }
+  .brand span { font-size: 11px; color: var(--muted); }
+  .top-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    background: rgba(15, 23, 42, 0.92); color: var(--text); border: 1px solid rgba(148, 163, 184, 0.28);
+    padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .chip:hover { border-color: var(--cyan); color: #fff; }
+  .chip.on-quake { background: rgba(249, 115, 22, 0.25); border-color: var(--orange); color: #fed7aa; }
+  .chip.on-cyclone { background: rgba(56, 189, 248, 0.25); border-color: var(--cyan); color: #e0f2fe; }
+  .chip.on-tornado { background: rgba(52, 211, 153, 0.24); border-color: var(--emerald); color: #d1fae5; }
+  .chip.guide { border-color: var(--gold); color: #fef08a; background: rgba(251, 191, 36, 0.14); }
+  .chip.view-active { background: rgba(56, 189, 248, 0.28); border-color: var(--cyan); color: #fff; box-shadow: 0 0 12px rgba(56, 189, 248, 0.3); }
+  select {
+    width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 8px; font-size: 11.5px; margin-bottom: 7px;
+  }
+  .track-status {
+    background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.45);
+    border-radius: 8px; padding: 7px 9px; font-size: 11px; line-height: 1.45; color: #fef08a; margin-bottom: 8px;
+  }
+
+  /* Panneaux latéraux */
+  .panel-left {
+    position: fixed; top: 72px; left: 10px; width: 328px; max-height: calc(100vh - 122px); overflow-y: auto; z-index: 15;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; backdrop-filter: blur(10px);
+  }
+  .panel-right {
+    position: fixed; top: 72px; right: 10px; width: 372px; max-height: calc(100vh - 122px); overflow-y: auto; z-index: 15;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; backdrop-filter: blur(10px);
+  }
+  h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--cyan); margin-bottom: 8px; border-bottom: 1px solid rgba(56, 189, 248, 0.22); padding-bottom: 4px; }
+  .desc { font-size: 11.5px; line-height: 1.48; color: #cbd5e1; margin-bottom: 8px; }
+
+  /* Encadré pédagogique 3 lignes auto-explicatif (enfant de 6 ans) */
+  .pedago-box {
+    background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 10px; padding: 10px; margin-bottom: 10px; font-size: 11.8px; line-height: 1.48;
+  }
+  .pedago-row { margin-bottom: 6px; }
+  .pedago-row:last-child { margin-bottom: 0; }
+  .pedago-row b { color: var(--cyan); }
+  .pedago-row.phys b { color: var(--emerald); }
+  .pedago-row.nums b { color: var(--gold); }
+
+  /* Contrôles temporels */
+  .time-card {
+    background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 10px; padding: 9px 10px; margin-bottom: 10px;
+  }
+  .time-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .year-big { font-size: 24px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; line-height: 1; }
+  .year-sub { font-size: 10.5px; color: var(--muted); }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 7px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-top: 6px; }
+  .btn {
+    background: rgba(30, 41, 59, 0.92); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 7px; padding: 6px 8px; font-size: 11px; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--cyan); color: #fff; }
+  .btn.on { background: rgba(56, 189, 248, 0.26); border-color: var(--cyan); color: #fff; }
+  .btn.gold.on { background: rgba(251, 191, 36, 0.24); border-color: var(--gold); color: #fef08a; }
+
+  /* Compteurs télémétrie */
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .tbox { background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 8px; padding: 6px 7px; }
+  .tbox .k { font-size: 9.5px; color: var(--muted); text-transform: uppercase; }
+  .tbox .v { font-size: 14px; font-weight: 800; color: #f8fafc; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tbox .s { font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+
+  /* Légende */
+  .legend { display: flex; flex-direction: column; gap: 5px; font-size: 11px; margin-top: 6px; }
+  .leg-item { display: flex; align-items: center; gap: 7px; color: #cbd5e1; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Graphiques SVG */
+  .chart-wrap { background: rgba(2, 6, 23, 0.88); border: 1px solid rgba(56, 189, 248, 0.22); border-radius: 9px; padding: 8px; margin-bottom: 10px; }
+  .chart-meta { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; gap: 6px; }
+  svg.chart-svg { width: 100%; height: 168px; display: block; }
+  .mini-tabs { display: flex; gap: 5px; margin-bottom: 6px; }
+  .mini-tab {
+    flex: 1; background: rgba(15, 23, 42, 0.9); color: var(--muted); border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 6px; padding: 4px 6px; font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .mini-tab.active { color: #fff; border-color: var(--cyan); background: rgba(56, 189, 248, 0.2); }
+
+  /* Tableau corrélations & références */
+  table { width: 100%; border-collapse: collapse; font-size: 10.8px; margin-top: 4px; }
+  th, td { padding: 4px 4px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 9.5px; text-transform: uppercase; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .badge { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 9.5px; font-weight: 700; }
+  .b-orange { background: rgba(249, 115, 22, 0.22); color: #fdba74; }
+  .b-cyan { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+  .b-green { background: rgba(52, 211, 153, 0.22); color: #6ee7b7; }
+  .b-gold { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+
+  .refs-box {
+    background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 8px; padding: 7px 9px; font-size: 10.5px; line-height: 1.45; color: #cbd5e1; margin-top: 6px;
+  }
+  .refs-box a { color: var(--cyan); text-decoration: none; font-weight: 600; }
+  .refs-box a:hover { text-decoration: underline; }
+
+  /* Étiquettes 3D flottantes directement sur le globe */
+  #labels-3d { position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden; }
+  .lbl3d {
+    position: absolute; transform: translate(-50%, -50%);
+    background: rgba(3, 7, 18, 0.86); border: 1px solid rgba(56, 189, 248, 0.6);
+    color: #f8fafc; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+    white-space: nowrap; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+  }
+  .lbl3d.quake { border-color: rgba(249, 115, 22, 0.85); color: #fed7aa; }
+  .lbl3d.cyclone { border-color: rgba(56, 189, 248, 0.85); color: #bae6fd; }
+  .lbl3d.tornado { border-color: rgba(52, 211, 153, 0.85); color: #a7f3d0; }
+  .lbl3d.gold { border-color: rgba(251, 191, 36, 0.9); color: #fef08a; }
+
+  /* Barre inférieure */
+  .hud-bottom {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 15;
+    background: rgba(8, 15, 30, 0.84); border: 1px solid rgba(56, 189, 248, 0.24); border-radius: 20px;
+    padding: 5px 14px; font-size: 11px; color: var(--muted); pointer-events: none; white-space: nowrap;
+  }
+
+  /* Guide interactif pas à pas avec Spotlight SVG */
+  #tour-spotlight-svg { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 30; display: none; }
+  .tour-banner {
+    position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%); z-index: 35;
+    width: min(650px, 92vw); background: rgba(7, 15, 32, 0.96); border: 1.5px solid var(--gold);
+    border-radius: 14px; padding: 14px 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.82);
+    display: none;
+  }
+  .tour-banner.open { display: block; }
+  .tour-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .tour-step { font-size: 11px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: 0.06em; }
+  .tour-title { font-size: 14px; font-weight: 700; color: #fff; margin-bottom: 5px; }
+  .tour-text { font-size: 12.5px; line-height: 1.52; color: #e2e8f0; margin-bottom: 11px; }
+  .tour-actions { display: flex; justify-content: space-between; gap: 8px; }
+</style>
+<style id="garde-lisibilite-select">:root{color-scheme:dark;}select{background-color:#0f172a !important;color:#f8fafc !important;border:1px solid #334155;color-scheme:dark;}select option,select optgroup{background-color:#0f172a !important;color:#f8fafc !important;}</style>
+</head>
+<body>
+<div id="viewport"></div>
+<div id="labels-3d"></div>
+
+<!-- Masque Spotlight SVG hors-ligne pour le Guide interactif -->
+<svg id="tour-spotlight-svg">
+  <defs>
+    <mask id="spotlight-mask">
+      <rect width="100%" height="100%" fill="white" />
+      <rect id="spotlight-cutout" x="0" y="0" width="0" height="0" rx="12" fill="black" />
+    </mask>
+  </defs>
+  <rect width="100%" height="100%" fill="rgba(2, 6, 18, 0.72)" mask="url(#spotlight-mask)" />
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>🌍 Observatoire Terre 3D · Séismes, Cyclones &amp; Tornades (1995–2026)</h1>
+    <span id="status-line">Chargement des vraies archives mondiales USGS + NOAA IBTrACS + NOAA SPC/NCEI...</span>
+  </div>
+  <nav class="top-actions" id="layer-controls">
+    <button class="chip view-active" id="tab-view-globe" aria-pressed="true">🌍 Vue 1 : Globe 3D</button>
+    <button class="chip" id="tab-view-tracks" aria-pressed="false">🗺️ Vue 2 : Trajectoires &amp; Dates</button>
+    <button class="chip on-quake" id="toggle-quakes" aria-pressed="true">🌋 Séismes (Monde)</button>
+    <button class="chip on-cyclone" id="toggle-cyclones" aria-pressed="true">🌀 Cyclones (Monde)</button>
+    <button class="chip on-tornado" id="toggle-tornadoes" aria-pressed="true">🌪️ Tornades (USA)</button>
+    <button class="chip guide" id="btn-tour-guide">🧭 Guide pas à pas</button>
+  </nav>
+</header>
+
+<aside class="panel-left" id="panel-left">
+  <h2>Comprendre en 3 secondes (filtre 6 ans)</h2>
+  <div class="pedago-box" id="box-pedago-terre">
+    <div class="pedago-row"><b>👁️ Ce que tu vois :</b> <span id="ped-what">La vraie planète Terre qui tourne avec les vrais tremblements de terre (cercles orange-rouge), les grands cyclones qui tourbillonnent sur les océans (spirales bleues) et les tornades (points et couloirs verts).</span></div>
+    <div class="pedago-row phys"><b>⚙️ Ce qui se passe physiquement :</b> <span id="ped-phys">Sous nos pieds, la croûte de la Terre est un puzzle géant qui frotte (séismes). Au-dessus, les océans chauds font tourner l'air en toupie (cyclones) et l'air chaud qui cogne l'air froid crée des entonnoirs rapides (tornades).</span></div>
+    <div class="pedago-row nums"><b>📊 Ce que montrent les chiffres 1995 à 2026 :</b> <span id="ped-nums">Calcul en cours sur les 32 années officielles...</span></div>
+  </div>
+
+  <div class="time-card" id="time-card">
+    <div class="time-head">
+      <div>
+        <div class="year-big" id="year-display">2011</div>
+        <div class="year-sub" id="year-caption">Année réelle affichée sur le globe</div>
+      </div>
+      <button class="btn on" id="btn-play">▶ Lire 1995→2026</button>
+    </div>
+    <input type="range" id="year-slider" min="1995" max="2026" step="1" value="2011" />
+    <div class="btn-row">
+      <button class="btn" id="btn-all-years">🌍 Cumul 32 ans (1995–2026)</button>
+      <button class="btn on" id="btn-clouds">☁️ Nuages NASA : ON</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-quake-filter">Séismes : Tous M≥5.0</button>
+      <button class="btn on" id="btn-auto-spin">Rotation Terre : ON</button>
+    </div>
+    <div class="btn-row-3">
+      <button class="btn" data-preset="afrique2023">🌍 Afrique 2023</button>
+      <button class="btn" data-preset="2005">2005 Katrina</button>
+      <button class="btn" data-preset="2011">2011 Japon</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-dora-life" style="border-color:var(--emerald);color:#a7f3d0;">🗺️ Dora : 6 Sites Vie (GPS)</button>
+      <button class="btn" id="btn-dora-next" style="border-color:var(--gold);color:#fef08a;display:none;">📍 Site suivant (1/6) →</button>
+    </div>
+  </div>
+
+  <!-- Panneau dédié Vue 2 : Trajectoires exactes & dates de vie (historique et terminé) -->
+  <div class="time-card" id="tracks-panel" style="display:none; border-color: rgba(251,191,36,0.45);">
+    <h2 style="color:var(--gold); margin-bottom:6px;">🗺️ Chemin réel d'un cyclone (Naissance → Fin)</h2>
+    <div class="track-status" id="track-status-banner">
+      ⏹️ <b>Événement historique et terminé :</b> ces tourbillons ne tournent PAS en continu aujourd'hui ! Chaque cyclone naît sur l'océan chaud, suit ce chemin quelques jours, puis s'éteint.
+    </div>
+    <select id="cyclone-select"></select>
+    <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--muted); margin-bottom:3px;">
+      <span>Position sur son chemin (Jour 1 → Fin)</span>
+      <span id="track-step-lbl">Chemin complet figé</span>
+    </div>
+    <input type="range" id="track-replay-slider" min="0" max="100" step="1" value="100" />
+    <div class="btn-row">
+      <button class="btn on" id="btn-track-freeze">▶ Rejouer son voyage</button>
+      <button class="btn" id="btn-track-focus">🎯 Centrer sur le chemin</button>
+    </div>
+  </div>
+
+  <h2>Chiffres de l'année <span id="kpi-year">2011</span></h2>
+  <div class="telemetry">
+    <div class="tbox">
+      <div class="k">Séismes M≥5</div>
+      <div class="v" id="kpi-quakes" style="color:var(--orange)">—</div>
+      <div class="s" id="kpi-quakes-sub">max M—</div>
+    </div>
+    <div class="tbox">
+      <div class="k">Cyclones</div>
+      <div class="v" id="kpi-cyclones" style="color:var(--cyan)">—</div>
+      <div class="s" id="kpi-cyclones-sub">max — km/h</div>
+    </div>
+    <div class="tbox">
+      <div class="k">Tornades</div>
+      <div class="v" id="kpi-tornadoes" style="color:var(--emerald)">—</div>
+      <div class="s" id="kpi-tornadoes-sub">EF3+ : —</div>
+    </div>
+  </div>
+
+  <h2>Légende du Globe 3D</h2>
+  <div class="legend">
+    <div class="leg-item"><span class="dot" style="background:#facc15"></span>Séisme modéré M 5.0–5.9 (secousse ressentie)</div>
+    <div class="leg-item"><span class="dot" style="background:#f97316"></span>Grand séisme M 6.0–6.9 (cercle d'onde moyen)</div>
+    <div class="leg-item"><span class="dot" style="background:#f43f5e"></span>Méga-séisme M 7.0+ (grande onde pulsante)</div>
+    <div class="leg-item"><span class="dot" style="background:#38bdf8"></span>Cyclone / Ouragan / Typhon (spirale ↺ Nord / ↻ Sud)</div>
+    <div class="leg-item"><span class="dot" style="background:#34d399"></span>Tornade EF0–EF2 (archive libre États-Unis uniquement)</div>
+    <div class="leg-item"><span class="dot" style="background:#e879f9"></span>Tornade violente EF3–EF5 (couloir violet · États-Unis uniquement)</div>
+    <div class="leg-item"><span class="dot" style="background:#e2e8f0"></span>Surface Terre : vraie photo satellite NASA Blue Marble (Sahara, forêts, Antarctique glacé)</div>
+  </div>
+</aside>
+
+<aside class="panel-right" id="panel-right">
+  <div id="tracks-map-card" style="display:none;">
+    <h2 style="color:var(--gold);">🗺️ Planisphère 2D des Trajectoires (<span id="tracks-map-year">2011</span>)</h2>
+    <div class="chart-wrap">
+      <div class="chart-meta">
+        <span id="tracks-map-sub">Chemins complets (🟢 Début → 🔴 Fin)</span>
+        <span>IBTrACS</span>
+      </div>
+      <svg id="chart-tracks-svg" class="chart-svg" viewBox="0 0 348 174" style="height:174px;"></svg>
+      <div class="legend" style="flex-direction:row; flex-wrap:wrap; gap:10px; margin-top:4px;">
+        <div class="leg-item"><span class="dot" style="background:#22c55e"></span>Naissance (Début)</div>
+        <div class="leg-item"><span class="dot" style="background:#fbbf24"></span>Chemin sélectionné</div>
+        <div class="leg-item"><span class="dot" style="background:#ef4444"></span>Fin (Terminé)</div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Chronologie réelle 1995 à 2026 (clique une année)</h2>
+  <div class="chart-wrap">
+    <div class="chart-meta">
+      <span>Nombre d'événements par an (32 ans)</span>
+      <span id="yearly-meta">USGS · IBTrACS · SPC/NCEI</span>
+    </div>
+    <svg id="chart-yearly-svg" class="chart-svg" viewBox="0 0 348 168"></svg>
+    <div class="legend" style="flex-direction:row; flex-wrap:wrap; gap:10px; margin-top:4px;">
+      <div class="leg-item"><span class="dot" style="background:#f97316"></span>Séismes M≥5</div>
+      <div class="leg-item"><span class="dot" style="background:#38bdf8"></span>Cyclones ×20</div>
+      <div class="leg-item"><span class="dot" style="background:#34d399"></span>Tornades</div>
+    </div>
+  </div>
+
+  <h2>Comparaison &amp; Recherche de Corrélations</h2>
+  <div class="mini-tabs">
+    <button class="mini-tab active" data-cmode="seasons">📅 Saisons (12 mois)</button>
+    <button class="mini-tab" data-cmode="ef">🌪️ Échelle EF0–EF5</button>
+    <button class="mini-tab" data-cmode="basins">🌀 Bassins mondiaux</button>
+  </div>
+  <div class="chart-wrap">
+    <div class="chart-meta">
+      <span id="compare-title">Répartition par mois (Janvier à Décembre)</span>
+      <span id="compare-sub">1995–2026</span>
+    </div>
+    <svg id="chart-compare-svg" class="chart-svg" viewBox="0 0 348 160"></svg>
+  </div>
+
+  <h2>Corrélations mesurées (Python · 1995–2026)</h2>
+  <table>
+    <thead>
+      <tr><th>Comparaison</th><th style="text-align:right">Annuel r</th><th style="text-align:right">Saisons r</th><th>Verdict</th></tr>
+    </thead>
+    <tbody id="corr-tbody"></tbody>
+  </table>
+
+  <div class="refs-box">
+    <b>Sources scientifiques officielles (0 donnée inventée) :</b><br />
+    • Séismes : <a href="https://earthquake.usgs.gov/fdsnws/event/1/" target="_blank" rel="noopener">USGS Earthquake API</a> (1995–2026)<br />
+    • Cyclones : <a href="https://www.ncei.noaa.gov/products/international-best-track-archive" target="_blank" rel="noopener">NOAA IBTrACS v04r01</a> (1995–2026)<br />
+    • Tornades US : <a href="https://www.spc.noaa.gov/wcm/" target="_blank" rel="noopener">NOAA SPC (1995–2025)</a> + NOAA NCEI (2026)<br />
+    • Références Europe &amp; France : <a href="https://eswd.eu/" target="_blank" rel="noopener">ESWD Europe (eswd.eu)</a> · <a href="https://www.keraunos.org/" target="_blank" rel="noopener">Keraunos France (keraunos.org)</a>
+  </div>
+</aside>
+
+<div class="tour-banner" id="tour-banner">
+  <div class="tour-head">
+    <span class="tour-step" id="tour-step">Étape 1 sur 5</span>
+    <button class="btn" id="tour-close" style="padding:3px 9px;">✕ Fermer (Échap)</button>
+  </div>
+  <div class="tour-title" id="tour-title">—</div>
+  <div class="tour-text" id="tour-text">—</div>
+  <div class="tour-actions">
+    <button class="btn" id="tour-prev">← Étape précédente</button>
+    <button class="btn on" id="tour-next">Étape suivante →</button>
+  </div>
+</div>
+
+<div class="hud-bottom">Souris gauche : tourner la Terre · Molette : zoomer · Clique sur le graphique pour sauter d'année · Zéro donnée inventée (USGS + NOAA 1995–2026)</div>
+
+<script type="module">
+import * as THREE from "../vendor/three.module.js";
+
+// --- 1. INITIALISATION MOTEUR WEBGL LOCAL (THREE.JS) ---
+const container = document.getElementById("viewport");
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x020612, 1);
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 600);
+
+// Lumières réalistes
+scene.add(new THREE.AmbientLight(0x9ec5fe, 0.85));
+const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.35);
+sunLight.position.set(28, 16, 24);
+scene.add(sunLight);
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+rimLight.position.set(-22, -10, -20);
+scene.add(rimLight);
+
+function createGlowTexture(c0, c1, c2) {
+  const c = document.createElement("canvas");
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0.0, c0);
+  g.addColorStop(0.32, c1);
+  g.addColorStop(0.75, c2);
+  g.addColorStop(1.0, "rgba(0,0,0,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+function createSpiralTexture(ccw) {
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext("2d");
+  ctx.translate(64, 64);
+  const dir = ccw ? 1 : -1;
+  // 3 bras spiraux nets de cyclone + œil central calme
+  for (let arm = 0; arm < 3; arm++) {
+    const baseA = (arm / 3) * Math.PI * 2;
+    ctx.beginPath();
+    for (let s = 0; s <= 48; s++) {
+      const t = s / 48;
+      const r = 7 + t * 52;
+      const a = baseA + dir * t * 3.2;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (s === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "rgba(186, 230, 253, 0.85)";
+    ctx.lineWidth = 5.5;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 8, 0, Math.PI * 2);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  return new THREE.CanvasTexture(c);
+}
+
+const starTex = createGlowTexture("rgba(255,255,255,1)", "rgba(210,235,255,0.6)", "rgba(56,189,248,0.06)");
+const spiralTexCCW = createSpiralTexture(true);
+const spiralTexCW = createSpiralTexture(false);
+
+// Champ d'étoiles permanent
+{
+  const N = 2400;
+  const pos = new Float32Array(N * 3);
+  const col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const u = Math.random(), v = Math.random();
+    const th = 2 * Math.PI * u, ph = Math.acos(2 * v - 1);
+    const r = 150 + Math.random() * 140;
+    pos[i*3] = r * Math.sin(ph) * Math.cos(th);
+    pos[i*3+1] = r * Math.cos(ph);
+    pos[i*3+2] = r * Math.sin(ph) * Math.sin(th);
+    const tint = 0.72 + Math.random() * 0.28;
+    col[i*3] = tint; col[i*3+1] = tint; col[i*3+2] = Math.min(1, tint + 0.14);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 1.4, map: starTex, vertexColors: true, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending
+  })));
+}
+
+// --- 2. GLOBE TERRESTRE 3D RÉALISTE (R = 10) ---
+const EARTH_R = 10.0;
+const earthGroup = new THREE.Group();
+scene.add(earthGroup);
+
+function latLonToVec3(lat, lon, radius = EARTH_R) {
+  const phi = (90 - lat) * (Math.PI / 180);
+  const theta = (lon + 180) * (Math.PI / 180);
+  return new THREE.Vector3(
+    -radius * Math.sin(phi) * Math.cos(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.sin(theta)
+  );
+}
+
+let earthMesh = null;
+let cloudsMesh = null;
+let showClouds = true;
+const coastGroup = new THREE.Group();
+const quakeGroup = new THREE.Group();
+const cycloneGroup = new THREE.Group();
+const tornadoGroup = new THREE.Group();
+const trackFocusGroup = new THREE.Group();
+const doraLifeGroup = new THREE.Group();
+doraLifeGroup.visible = false;
+earthGroup.add(coastGroup, quakeGroup, cycloneGroup, tornadoGroup, trackFocusGroup, doraLifeGroup);
+
+// === LES 6 VRAIS SITES GPS MONDIAUX (« DORA LA CARTE ») OÙ LA TERRE CUISINE LES BRIQUES DE LA VIE EN PROFONDEUR ===
+const DORA_LIFE_SITES = [
+  {
+    name: "1. Lost City (Dorsale Atlantique Nord)",
+    lat: 30.13, lon: -42.12,
+    depth: "-750 m sous l'océan (forage IODP 399 jusqu'à -1 268 m dans le manteau)",
+    tag: "🧬 1. Lost City (30,13°N, 42,12°O · -750 à -1 268 m) : fabrique hydrogène & briques carbonées",
+    what: "Au milieu de l'Atlantique Nord (30,13° N, 42,12° O), à 750 m sous l'eau : des tours blanches de calcaire de 60 m de haut (forées jusqu'à 1 268 m dans la roche du manteau en 2024).",
+    phys: "L'eau de mer touche la roche chaude du manteau (sans oxygène, à 90 °C) et fabrique toute seule de l'hydrogène, du méthane et des briques carbonées toutes neuves !",
+  },
+  {
+    name: "2. Mine d'or de Mponeng (Afrique du Sud)",
+    lat: -26.44, lon: 27.43,
+    depth: "3 840 m sous terre dans la roche du craton africain",
+    tag: "🧬 2. Mponeng Afrique du Sud (26,44°S, 27,43°E · 3 840 m sous terre) : vie isolée nourrie par la roche",
+    what: "En Afrique du Sud (26,44° S, 27,43° E), tout au fond de la mine d'or de Mponeng à 3 840 m sous nos pieds (près de 4 km de profondeur dans la roche !).",
+    phys: "Une poche d'eau enfermée dans la roche depuis des millions d'années, sans Soleil et sans oxygène, où la roche casse l'eau pour produire l'hydrogène d'un microbe unique au monde !",
+  },
+  {
+    name: "3. Mine de Kidd Creek (Ontario, Canada)",
+    lat: 48.69, lon: -81.37,
+    depth: "2 400 à 2 900 m sous terre dans le Bouclier Canadien",
+    tag: "🧬 3. Kidd Creek Canada (48,69°N, 81,37°O · -2 400 à -2 900 m) : eau isolée depuis 1,5 milliard d'années",
+    what: "Au Canada (48,69° N, 81,37° O), à 2 400–2 900 m sous terre : la plus vieille poche d'eau liquide isolée jamais trouvée sur la planète Terre.",
+    phys: "Cette eau souterraine est enfermée à l'abri de la surface depuis plus de 1,5 milliard d'années et regorge d'hydrogène et de soufre fabriqués directement par la roche !",
+  },
+  {
+    name: "4. Volcan hydrothermal de Dallol (Afar, Éthiopie)",
+    lat: 14.24, lon: 40.30,
+    depth: "-130 m sous le niveau de la mer (tête du Grand Rift Est-Africain)",
+    tag: "🧬 4. Dallol Éthiopie (14,24°N, 40,30°E · -130 m) : mares bouillantes vides de microbes modernes",
+    what: "En Éthiopie (14,24° N, 40,30° E), à -130 m sous le niveau de la mer au sommet du Grand Rift chauffé par le morceau de Théia sous l'Afrique.",
+    phys: "Des mares bouillantes ultra-acides et salées où même les bactéries modernes ne survivent pas : la table de la cuisine y est complètement libre !",
+  },
+  {
+    name: "5. Volcan de boue South Chamorro (Fosse des Mariannes, Pacifique)",
+    lat: 13.78, lon: 146.00,
+    depth: "-3 000 m sous l'océan (fluides montant de 18 à 25 km sous le plancher marin)",
+    tag: "🧬 5. Chamorro Mariannes (13,78°N, 146,00°E · -3 000 m, source à -20 km) : boue du manteau",
+    what: "Dans l'océan Pacifique près de la fosse des Mariannes (13,78° N, 146,00° E), à 3 000 m sous l'eau : un volcan de boue bleue alcaline.",
+    phys: "Il recrache directement des fluides chauds et des briques chimiques fabriqués à 20 kilomètres de profondeur sous le fond de l'océan !",
+  },
+  {
+    name: "6. Ophiolite de Samail (Wadi Tayin, Oman)",
+    lat: 22.88, lon: 58.70,
+    depth: "0 à -400 m (forages du manteau océanique poussé à l'air libre)",
+    tag: "🧬 6. Samail Oman (22,88°N, 58,70°E · 0 à -400 m) : roche du manteau qui bulle de l'hydrogène à l'air libre",
+    what: "À Oman (22,88° N, 58,70° E), entre la surface et 400 m de profondeur : le seul endroit où la roche profonde du manteau a été poussée à l'air libre.",
+    phys: "Tu peux marcher à pied sec devant des sources bleues qui fabriquent en direct des bulles d'hydrogène et de méthane en touchant la roche du manteau !",
+  },
+];
+
+let showDoraLife = false;
+let doraSiteIdx = 0;
+{
+  for (const s of DORA_LIFE_SITES) {
+    const pos = latLonToVec3(s.lat, s.lon, EARTH_R + 0.18);
+    const pin = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 18, 18),
+      new THREE.MeshBasicMaterial({ color: 0x34d399 })
+    );
+    pin.position.copy(pos);
+    const halo = new THREE.Mesh(
+      new THREE.RingGeometry(0.36, 0.54, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+    );
+    orientOnSphere(halo, s.lat, s.lon, EARTH_R + 0.14);
+    doraLifeGroup.add(pin, halo);
+  }
+}
+
+function buildEarthTextureFromPolygons(polygons) {
+  const W = 2048, H = 1024;
+  const c = document.createElement("canvas");
+  c.width = W; c.height = H;
+  const ctx = c.getContext("2d");
+
+  // Océan réaliste en dégradé de latitude
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0.0, "#102849");
+  grad.addColorStop(0.18, "#08203e");
+  grad.addColorStop(0.5, "#0a2a52");
+  grad.addColorStop(0.82, "#08203e");
+  grad.addColorStop(1.0, "#102849");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Grille géographique fine
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.12)";
+  ctx.lineWidth = 1;
+  for (let lon = -180; lon <= 180; lon += 30) {
+    const x = ((lon + 180) / 360) * W;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const y = ((90 - lat) / 180) * H;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  // Équateur doré discret
+  ctx.strokeStyle = "rgba(251, 191, 36, 0.25)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+
+  // Dessin des VRAIS continents Natural Earth
+  for (const ring of polygons) {
+    if (!ring || ring.length < 3) continue;
+    let avgLat = 0;
+    for (const pt of ring) avgLat += pt[1];
+    avgLat /= ring.length;
+
+    ctx.beginPath();
+    ring.forEach((pt, idx) => {
+      const x = ((pt[0] + 180) / 360) * W;
+      const y = ((90 - pt[1]) / 180) * H;
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+
+    // Couleur climatique naturelle par latitude (glaces polaires, forêts tempérées, ceinture chaude)
+    if (Math.abs(avgLat) > 66) {
+      ctx.fillStyle = "#cbd5e1";
+    } else if (Math.abs(avgLat) < 23) {
+      ctx.fillStyle = "#16533c";
+    } else {
+      ctx.fillStyle = "#1a473a";
+    }
+    ctx.fill();
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.52)";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function initEarthShell(polygons) {
+  const fallbackTex = buildEarthTextureFromPolygons(polygons);
+  const loader = new THREE.TextureLoader();
+  const nasaMap = loader.load("./assets/earth_atmos_2048.jpg");
+  const nasaNormal = loader.load("./assets/earth_normal_2048.jpg");
+  const nasaSpec = loader.load("./assets/earth_specular_2048.jpg");
+  const nasaClouds = loader.load("./assets/earth_clouds_1024.png");
+  nasaMap.anisotropy = 4;
+
+  const earthGeo = new THREE.SphereGeometry(EARTH_R, 72, 54);
+  const earthMat = new THREE.MeshPhongMaterial({
+    map: nasaMap || fallbackTex,
+    normalMap: nasaNormal,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    specularMap: nasaSpec,
+    specular: new THREE.Color(0x2b5ea7),
+    shininess: 22,
+  });
+  earthMesh = new THREE.Mesh(earthGeo, earthMat);
+  earthGroup.add(earthMesh);
+
+  // Couche réelle de nuages NASA semi-transparente (activable/désactivable)
+  cloudsMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_R * 1.009, 64, 48),
+    new THREE.MeshPhongMaterial({
+      map: nasaClouds,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    })
+  );
+  cloudsMesh.visible = showClouds;
+  earthGroup.add(cloudsMesh);
+
+  // Halo atmosphérique 3D (double coque additive)
+  const atmo1 = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_R * 1.035, 48, 36),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.11, side: THREE.BackSide, blending: THREE.AdditiveBlending })
+  );
+  const atmo2 = new THREE.Mesh(
+    new THREE.SphereGeometry(EARTH_R * 1.07, 48, 36),
+    new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.06, side: THREE.BackSide, blending: THREE.AdditiveBlending })
+  );
+  earthGroup.add(atmo1, atmo2);
+}
+
+// Caméra orbitale fluide (pointer drag + zoom)
+const camState = { yaw: 2.35, pitch: 0.32, dist: 28, dragging: false, lastX: 0, lastY: 0, targetYaw: null, targetPitch: null, targetDist: null };
+let autoSpin = true;
+
+function updateCamera(dt) {
+  if (camState.targetYaw !== null) {
+    const k = Math.min(1, dt * 4.5);
+    camState.yaw += (camState.targetYaw - camState.yaw) * k;
+    camState.pitch += (camState.targetPitch - camState.pitch) * k;
+    camState.dist += (camState.targetDist - camState.dist) * k;
+    if (Math.abs(camState.targetYaw - camState.yaw) < 0.01 && Math.abs(camState.targetPitch - camState.pitch) < 0.01) {
+      camState.targetYaw = null;
+    }
+  } else if (autoSpin && !camState.dragging) {
+    camState.yaw += dt * 0.09;
+  }
+  const cp = Math.cos(camState.pitch);
+  camera.position.set(
+    camState.dist * cp * Math.sin(camState.yaw),
+    camState.dist * Math.sin(camState.pitch),
+    camState.dist * cp * Math.cos(camState.yaw)
+  );
+  camera.lookAt(0, 0, 0);
+}
+
+function focusLatLon(lat, lon, dist = 24) {
+  // Aligne la caméra face au point (lat, lon) par le plus court chemin angulaire (zéro accélération de rembobinage !)
+  const p = latLonToVec3(lat, lon, 1.0).normalize();
+  const rawTarget = Math.atan2(p.x, p.z);
+  const twoPi = Math.PI * 2;
+  camState.yaw = ((camState.yaw + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
+  let diff = rawTarget - camState.yaw;
+  if (diff > Math.PI) diff -= twoPi;
+  if (diff < -Math.PI) diff += twoPi;
+  camState.targetYaw = camState.yaw + diff;
+  camState.targetPitch = Math.max(-1.1, Math.min(1.1, Math.asin(p.y)));
+  camState.targetDist = dist;
+}
+
+renderer.domElement.addEventListener("pointerdown", e => {
+  camState.dragging = true;
+  camState.targetYaw = null;
+  camState.lastX = e.clientX;
+  camState.lastY = e.clientY;
+});
+window.addEventListener("pointerup", () => { camState.dragging = false; });
+window.addEventListener("pointermove", e => {
+  if (!camState.dragging) return;
+  camState.yaw -= (e.clientX - camState.lastX) * 0.006;
+  camState.pitch = Math.max(-1.35, Math.min(1.35, camState.pitch + (e.clientY - camState.lastY) * 0.006));
+  camState.lastX = e.clientX;
+  camState.lastY = e.clientY;
+});
+renderer.domElement.addEventListener("wheel", e => {
+  e.preventDefault();
+  camState.targetYaw = null;
+  camState.dist = Math.max(13.5, Math.min(48, camState.dist * (1 + Math.sign(e.deltaY) * 0.08)));
+}, { passive: false });
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- 3. ÉTAT SCIENTIFIQUE & CALQUES 3D ---
+let catalog = null;
+let currentYear = 2011;
+let allYearsMode = false;
+let isPlaying = false;
+let playAcc = 0;
+let showQuakes = true;
+let showCyclones = true;
+let showTornadoes = true;
+let onlyMajorQuakes = false; // false = M>=5.0, true = M>=6.0
+let compareMode = "seasons";
+let viewMode = "globe"; // "globe" (Vue 1) ou "tracks" (Vue 2 : Trajectoires & Dates)
+let trackFrozen = true;
+let trackReplayPct = 100;
+let sortedYearCyclones = [];
+let selectedCycloneKey = "0"; // "ALL" ou index dans sortedYearCyclones
+let trackReplayObj = null;
+
+const animatedRings = [];    // cercles d'onde séismes
+const animatedSpirals = [];  // spirales rotatives cyclones
+let dynamicAnchors = [];     // étiquettes dynamiques du plus gros séisme & cyclone de l'année
+
+function clearGroup(grp) {
+  while (grp.children.length > 0) {
+    const ch = grp.children.pop();
+    if (ch.geometry) ch.geometry.dispose();
+    if (ch.material) {
+      if (Array.isArray(ch.material)) ch.material.forEach(m => m.dispose());
+      else ch.material.dispose();
+    }
+  }
+}
+
+function orientOnSphere(mesh, lat, lon, radius) {
+  const pos = latLonToVec3(lat, lon, radius);
+  mesh.position.copy(pos);
+  mesh.lookAt(pos.clone().multiplyScalar(2));
+}
+
+function rebuildYearLayers(yr) {
+  if (!catalog) return;
+  const yStr = String(yr);
+  clearGroup(quakeGroup);
+  clearGroup(cycloneGroup);
+  clearGroup(tornadoGroup);
+  animatedRings.length = 0;
+  animatedSpirals.length = 0;
+  dynamicAnchors = [];
+
+  // A) SÉISMES (USGS) : nuage de points M>=5.0 + cercles d'onde animés selon magnitude
+  let rawQuakes;
+  if (allYearsMode) {
+    rawQuakes = [];
+    for (const arr of Object.values(catalog.earthquakes_by_year)) {
+      for (const q of arr) rawQuakes.push(q);
+    }
+  } else {
+    rawQuakes = catalog.earthquakes_by_year[yStr] || [];
+  }
+  const quakes = onlyMajorQuakes ? rawQuakes.filter(q => q[2] >= 6.0) : rawQuakes;
+  let biggestQuake = null;
+
+  if (quakes.length > 0) {
+    const qPos = new Float32Array(quakes.length * 3);
+    const qCol = new Float32Array(quakes.length * 3);
+    const ringGeo = new THREE.RingGeometry(0.14, 0.23, 24);
+    const ringThreshold = allYearsMode ? 7.6 : 6.0;
+
+    quakes.forEach((q, i) => {
+      const [lat, lon, mag] = q;
+      if (!biggestQuake || mag > biggestQuake[2]) biggestQuake = q;
+      const v = latLonToVec3(lat, lon, EARTH_R + 0.06);
+      qPos[i*3] = v.x; qPos[i*3+1] = v.y; qPos[i*3+2] = v.z;
+
+      if (mag >= 7.0) { qCol[i*3] = 1.0; qCol[i*3+1] = 0.25; qCol[i*3+2] = 0.42; }
+      else if (mag >= 6.0) { qCol[i*3] = 0.98; qCol[i*3+1] = 0.48; qCol[i*3+2] = 0.12; }
+      else { qCol[i*3] = 0.98; qCol[i*3+1] = 0.80; qCol[i*3+2] = 0.14; }
+
+      // Onde circulaire 3D pulsante pour les séismes forts, ET dès M>=5.0 en Afrique (-35..37, -18..51) où les M>=6 sont très rares
+      const isAfrica = (lat >= -35 && lat <= 37 && lon >= -18 && lon <= 51);
+      const effThresh = isAfrica ? (allYearsMode ? 5.8 : 5.0) : ringThreshold;
+      if (mag >= effThresh && animatedRings.length < 130) {
+        const colHex = mag >= 7.0 ? 0xf43f5e : (mag >= 6.0 ? 0xf97316 : 0xfacc15);
+        const mat = new THREE.MeshBasicMaterial({ color: colHex, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(ringGeo.clone(), mat);
+        orientOnSphere(ring, lat, lon, EARTH_R + 0.08);
+        const baseScale = mag >= 8.0 ? 3.8 : (mag >= 7.0 ? 2.4 : (mag >= 6.0 ? 1.25 : 0.95));
+        ring.scale.setScalar(baseScale);
+        quakeGroup.add(ring);
+        animatedRings.push({ mesh: ring, baseScale, phase: (i * 0.47) % 1.0, mag });
+      }
+    });
+
+    const ptsGeo = new THREE.BufferGeometry();
+    ptsGeo.setAttribute("position", new THREE.BufferAttribute(qPos, 3));
+    ptsGeo.setAttribute("color", new THREE.BufferAttribute(qCol, 3));
+    quakeGroup.add(new THREE.Points(ptsGeo, new THREE.PointsMaterial({
+      size: allYearsMode ? 0.24 : (onlyMajorQuakes ? 0.46 : 0.36), map: starTex, vertexColors: true, transparent: true, opacity: allYearsMode ? 0.85 : 0.95, depthWrite: false, blending: THREE.AdditiveBlending
+    })));
+  }
+
+  if (biggestQuake) {
+    dynamicAnchors.push({
+      lat: biggestQuake[0],
+      lon: biggestQuake[1],
+      text: allYearsMode
+        ? `🌋 Record 1995–2026 : M ${biggestQuake[2].toFixed(1)}`
+        : `🌋 Plus gros séisme ${yr} : M ${biggestQuake[2].toFixed(1)}`,
+      cls: "quake",
+      layer: "quakes",
+    });
+  }
+
+  // B) CYCLONES, OURAGANS & TYPHONS (NOAA IBTrACS) : trajectoires + spirales rotatives Coriolis
+  let cyclones;
+  if (allYearsMode) {
+    cyclones = [];
+    for (const arr of Object.values(catalog.cyclones_by_year)) {
+      for (const c of arr) {
+        if (c.category >= 4 || (c.basin === "SI" && c.category >= 3)) cyclones.push(c);
+      }
+    }
+  } else {
+    cyclones = catalog.cyclones_by_year[yStr] || [];
+  }
+  let strongestCyc = null;
+  const spiralGeo = new THREE.PlaneGeometry(0.95, 0.95);
+
+  for (const cyc of cyclones) {
+    if (!strongestCyc || cyc.max_wind_kmh > strongestCyc.max_wind_kmh) strongestCyc = cyc;
+    const tr = cyc.track;
+    if (!tr || tr.length < 2) continue;
+
+    const pts3d = tr.map(pt => latLonToVec3(pt[0], pt[1], EARTH_R + 0.14));
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(pts3d);
+    const colHex = cyc.category >= 4 ? 0xfbbf24 : (cyc.category >= 2 ? 0xe879f9 : 0x38bdf8);
+    const lineMat = new THREE.LineBasicMaterial({ color: colHex, transparent: true, opacity: allYearsMode ? 0.42 : (cyc.category >= 3 ? 0.92 : 0.62) });
+    cycloneGroup.add(new THREE.Line(lineGeo, lineMat));
+
+    // Spirale rotative qui suit la trajectoire (max 55 spirales en mode cumul pour 60 FPS)
+    const maxSpirals = allYearsMode ? 55 : 40;
+    if ((cyc.category >= 1 && animatedSpirals.length < maxSpirals) || (!allYearsMode && animatedSpirals.length < 35)) {
+      const sMat = new THREE.MeshBasicMaterial({
+        map: cyc.rotation === "CCW" ? spiralTexCCW : spiralTexCW,
+        color: colHex,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      });
+      const disc = new THREE.Mesh(spiralGeo.clone(), sMat);
+      const scale = 0.55 + Math.min(1.1, cyc.max_wind_kmh / 240);
+      disc.scale.setScalar(scale);
+      cycloneGroup.add(disc);
+      animatedSpirals.push({
+        mesh: disc,
+        pts3d,
+        dir: cyc.rotation === "CCW" ? 1 : -1,
+        spinSpeed: 2.2 + (cyc.max_wind_kmh / 95),
+        progress: Math.random(),
+      });
+    }
+  }
+
+  if (strongestCyc && strongestCyc.track.length) {
+    const mid = strongestCyc.track[Math.floor(strongestCyc.track.length / 2)];
+    const rotIcon = strongestCyc.rotation === "CCW" ? "↺" : "↻";
+    dynamicAnchors.push({
+      lat: mid[0],
+      lon: mid[1],
+      text: allYearsMode
+        ? `🌀 Record vent : ${strongestCyc.name} · ${Math.round(strongestCyc.max_wind_kmh)} km/h ${rotIcon}`
+        : `🌀 ${strongestCyc.name} (${yr}) · ${Math.round(strongestCyc.max_wind_kmh)} km/h ${rotIcon}`,
+      cls: "cyclone",
+      layer: "cyclones",
+    });
+  }
+
+  // C) TORNADES (NOAA SPC + NCEI 2026 · États-Unis uniquement) : points EF0–EF5 + couloirs 3D
+  let tornadoes;
+  if (allYearsMode) {
+    tornadoes = [];
+    for (const arr of Object.values(catalog.tornadoes_by_year)) {
+      for (const t of arr) {
+        if (t[4] >= 2) tornadoes.push(t);
+      }
+    }
+  } else {
+    tornadoes = catalog.tornadoes_by_year[yStr] || [];
+  }
+  if (tornadoes.length > 0) {
+    const tPos = new Float32Array(tornadoes.length * 3);
+    const tCol = new Float32Array(tornadoes.length * 3);
+    const segCoords = [];
+    const segColors = [];
+
+    tornadoes.forEach((t, i) => {
+      const [slat, slon, elat, elon, ef] = t;
+      const p1 = latLonToVec3(slat, slon, EARTH_R + 0.09);
+      tPos[i*3] = p1.x; tPos[i*3+1] = p1.y; tPos[i*3+2] = p1.z;
+
+      const isStrong = ef >= 3;
+      const r = isStrong ? 0.92 : 0.20;
+      const g = isStrong ? 0.48 : 0.88;
+      const b = isStrong ? 0.98 : 0.60;
+      tCol[i*3] = r; tCol[i*3+1] = g; tCol[i*3+2] = b;
+
+      // Couloir 3D si la tornade a parcouru une distance mesurable
+      if (Math.hypot(elat - slat, elon - slon) > 0.04) {
+        const p2 = latLonToVec3(elat, elon, EARTH_R + 0.11);
+        segCoords.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+        segColors.push(r, g, b, r, g, b);
+      }
+    });
+
+    const tGeo = new THREE.BufferGeometry();
+    tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3));
+    tGeo.setAttribute("color", new THREE.BufferAttribute(tCol, 3));
+    tornadoGroup.add(new THREE.Points(tGeo, new THREE.PointsMaterial({
+      size: 0.25, map: starTex, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending
+    })));
+
+    if (segCoords.length > 0) {
+      const lGeo = new THREE.BufferGeometry();
+      lGeo.setAttribute("position", new THREE.Float32BufferAttribute(segCoords, 3));
+      lGeo.setAttribute("color", new THREE.Float32BufferAttribute(segColors, 3));
+      tornadoGroup.add(new THREE.LineSegments(lGeo, new THREE.LineBasicMaterial({
+        vertexColors: true, transparent: true, opacity: 0.85
+      })));
+    }
+  }
+
+  quakeGroup.visible = (viewMode === "globe") && showQuakes;
+  cycloneGroup.visible = (viewMode === "globe") && showCyclones;
+  tornadoGroup.visible = (viewMode === "globe") && showTornadoes;
+  trackFocusGroup.visible = (viewMode === "tracks");
+  populateCycloneSelect(yr);
+  if (viewMode === "tracks") {
+    renderTrackView3D(yr);
+    renderTracksMap2D(yr);
+  }
+  updatePanelsForYear(yr);
+}
+
+// --- 3B. VUE 2 DÉDIÉE : TRAJECTOIRES EXACTES, DATES DÉBUT/FIN & PLANISPHÈRE 2D ---
+function populateCycloneSelect(yr) {
+  const sel = document.getElementById("cyclone-select");
+  const list = [...(catalog.cyclones_by_year[String(yr)] || [])].sort((a, b) => b.max_wind_kmh - a.max_wind_kmh);
+  sortedYearCyclones = list;
+  const prev = selectedCycloneKey;
+  sel.innerHTML = `<option value="ALL">🗺️ Tous les chemins figés de ${yr} (${list.length} cyclones terminés)</option>`;
+  list.forEach((c, idx) => {
+    const opt = document.createElement("option");
+    opt.value = String(idx);
+    opt.textContent = `${c.name} · Cat ${c.category} · ${Math.round(c.max_wind_kmh)} km/h (${c.start_date} → ${c.end_date} · ${c.duration_days} j)`;
+    sel.appendChild(opt);
+  });
+  if (prev === "ALL") selectedCycloneKey = "ALL";
+  else if (list.length > 0) selectedCycloneKey = "0";
+  else selectedCycloneKey = "ALL";
+  sel.value = selectedCycloneKey;
+}
+
+function renderTrackView3D(yr) {
+  clearGroup(trackFocusGroup);
+  trackReplayObj = null;
+  if (viewMode !== "tracks") return;
+  dynamicAnchors = [];
+
+  const list = sortedYearCyclones;
+  const banner = document.getElementById("track-status-banner");
+  const stepLbl = document.getElementById("track-step-lbl");
+
+  if (selectedCycloneKey === "ALL" || !list.length) {
+    banner.innerHTML = `⏹️ <b>Événements historiques et terminés (${yr}) :</b> aucun de ces ${list.length} cyclones n'est continu aujourd'hui ! Chaque ligne montre le chemin réel suivi entre sa naissance (🟢) et sa fin (🔴).`;
+    stepLbl.textContent = `${list.length} chemins figés`;
+    const dotGeo = new THREE.SphereGeometry(0.11, 10, 10);
+    const startMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+    const endMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+    for (const c of list) {
+      if (!c.track || c.track.length < 2) continue;
+      const pts3d = c.track.map(pt => latLonToVec3(pt[0], pt[1], EARTH_R + 0.16));
+      const colHex = c.category >= 4 ? 0xfbbf24 : (c.category >= 2 ? 0xe879f9 : 0x38bdf8);
+      trackFocusGroup.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(pts3d),
+        new THREE.LineBasicMaterial({ color: colHex, transparent: true, opacity: 0.88 })
+      ));
+      if (c.category >= 2) {
+        const sM = new THREE.Mesh(dotGeo, startMat); sM.position.copy(pts3d[0]); trackFocusGroup.add(sM);
+        const eM = new THREE.Mesh(dotGeo, endMat); eM.position.copy(pts3d[pts3d.length - 1]); trackFocusGroup.add(eM);
+      }
+    }
+    return;
+  }
+
+  const c = list[parseInt(selectedCycloneKey, 10)] || list[0];
+  if (!c || !c.track || c.track.length < 2) return;
+
+  const rotLabel = c.rotation === "CCW" ? "sens anti-horaire ↺ (Nord)" : "sens horaire ↻ (Sud)";
+  banner.innerHTML =
+    `⏹️ <b>Événement historique et terminé :</b> <b>${c.name}</b> a eu lieu du <b>${c.start_date}</b> au <b>${c.end_date}</b> ` +
+    `(durée : <b>${c.duration_days} jours</b>, vent max <b>${Math.round(c.max_wind_kmh)} km/h</b>, ${rotLabel}), puis il s'est éteint. Il ne tourne PAS en continu !`;
+
+  const pts3d = c.track.map(pt => latLonToVec3(pt[0], pt[1], EARTH_R + 0.22));
+  const curve = new THREE.CatmullRomCurve3(pts3d);
+  const tube = new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 64, 0.11, 10, false),
+    new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+  );
+  trackFocusGroup.add(tube);
+
+  // Marqueurs 🟢 Début, ⚡ Pic max, 🔴 Fin (Terminé)
+  let peakIdx = 0;
+  for (let i = 1; i < c.track.length; i++) {
+    if (c.track[i][2] > c.track[peakIdx][2]) peakIdx = i;
+  }
+  const mkSphere = (pt, col, rad) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(rad, 16, 16), new THREE.MeshBasicMaterial({ color: col }));
+    m.position.copy(pt);
+    trackFocusGroup.add(m);
+  };
+  mkSphere(pts3d[0], 0x22c55e, 0.24);
+  mkSphere(pts3d[peakIdx], 0xfbbf24, 0.28);
+  mkSphere(pts3d[pts3d.length - 1], 0xef4444, 0.24);
+
+  // Spirale unique de rejeu (masquée quand figé à 100 %, ou positionnée au curseur Jour 1 -> Fin)
+  const spMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.55, 1.55),
+    new THREE.MeshBasicMaterial({
+      map: c.rotation === "CCW" ? spiralTexCCW : spiralTexCW,
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.96,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  trackFocusGroup.add(spMesh);
+  trackReplayObj = {
+    mesh: spMesh,
+    curve,
+    dir: c.rotation === "CCW" ? 1 : -1,
+    spinSpeed: 2.5 + c.max_wind_kmh / 95,
+    cyc: c,
+  };
+  updateTrackReplayPosition();
+
+  // Étiquettes 3D sur Début, Pic et Fin
+  const pStart = c.track[0], pPeak = c.track[peakIdx], pEnd = c.track[c.track.length - 1];
+  dynamicAnchors.push(
+    { lat: pStart[0], lon: pStart[1], text: `🟢 DÉBUT ${c.name} : ${c.start_date}`, cls: "tornado", layer: "all" },
+    { lat: pPeak[0], lon: pPeak[1], text: `⚡ PIC : ${Math.round(c.max_wind_kmh)} km/h (Cat ${c.category})`, cls: "gold", layer: "all" },
+    { lat: pEnd[0], lon: pEnd[1], text: `🔴 FIN : ${c.end_date} (${c.duration_days} j — TERMINÉ)`, cls: "quake", layer: "all" }
+  );
+
+  // Centre la caméra sur le milieu du chemin
+  const mid = c.track[Math.floor(c.track.length / 2)];
+  autoSpin = false; updateSpinBtn();
+  focusLatLon(mid[0], mid[1], 21);
+}
+
+function updateTrackReplayPosition() {
+  const stepLbl = document.getElementById("track-step-lbl");
+  if (!trackReplayObj) return;
+  const t = Math.max(0, Math.min(1, trackReplayPct / 100));
+  const pos = trackReplayObj.curve.getPoint(t).normalize().multiplyScalar(EARTH_R + 0.34);
+  trackReplayObj.mesh.position.copy(pos);
+  trackReplayObj.mesh.lookAt(pos.clone().multiplyScalar(2));
+  trackReplayObj.mesh.visible = !(trackFrozen && trackReplayPct >= 100);
+  const jour = Math.max(1, Math.round(1 + t * (trackReplayObj.cyc.duration_days - 1)));
+  stepLbl.textContent = trackFrozen && trackReplayPct >= 100
+    ? `Chemin complet figé (${trackReplayObj.cyc.duration_days} j)`
+    : `Jour ${jour} / ${trackReplayObj.cyc.duration_days} (${trackReplayObj.cyc.name})`;
+}
+
+function renderTracksMap2D(yr) {
+  const svg = document.getElementById("chart-tracks-svg");
+  document.getElementById("tracks-map-year").textContent = String(yr);
+  const W = 348, H = 174;
+  const px = lon => ((lon + 180) / 360) * W;
+  const py = lat => ((90 - lat) / 180) * H;
+
+  let out = `<rect width="${W}" height="${H}" fill="#061428" rx="6"/>`;
+  // Continents réels Natural Earth en fond
+  for (const ring of (catalog.land_polygons || [])) {
+    if (ring.length < 3) continue;
+    const pts = ring.map(pt => `${px(pt[0]).toFixed(1)},${py(pt[1]).toFixed(1)}`).join(" ");
+    out += `<polygon points="${pts}" fill="#173835" stroke="rgba(56,189,248,0.28)" stroke-width="0.5"/>`;
+  }
+  // Ligne équateur
+  out += `<line x1="0" y1="${H/2}" x2="${W}" y2="${H/2}" stroke="rgba(251,191,36,0.25)" stroke-dasharray="3 3" stroke-width="0.8"/>`;
+
+  const drawTrack = (tr, stroke, width, op) => {
+    let seg = [];
+    let html = "";
+    for (let i = 0; i < tr.length; i++) {
+      const [lat, lon] = tr[i];
+      if (i > 0 && Math.abs(lon - tr[i - 1][1]) > 180) {
+        if (seg.length > 1) html += `<polyline fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${op}" points="${seg.join(" ")}"/>`;
+        seg = [];
+      }
+      seg.push(`${px(lon).toFixed(1)},${py(lat).toFixed(1)}`);
+    }
+    if (seg.length > 1) html += `<polyline fill="none" stroke="${stroke}" stroke-width="${width}" stroke-opacity="${op}" points="${seg.join(" ")}"/>`;
+    return html;
+  };
+
+  // Toutes les trajectoires de l'année en cyan léger
+  for (const c of sortedYearCyclones) {
+    if (c.track && c.track.length >= 2) {
+      out += drawTrack(c.track, "#38bdf8", 1.0, selectedCycloneKey === "ALL" ? 0.78 : 0.28);
+    }
+  }
+  // Trajectoire sélectionnée en or épais + 🟢 Début et 🔴 Fin
+  if (selectedCycloneKey !== "ALL" && sortedYearCyclones.length) {
+    const c = sortedYearCyclones[parseInt(selectedCycloneKey, 10)] || sortedYearCyclones[0];
+    if (c && c.track && c.track.length >= 2) {
+      out += drawTrack(c.track, "#fbbf24", 2.6, 0.98);
+      const s = c.track[0], e = c.track[c.track.length - 1];
+      out += `<circle cx="${px(s[1]).toFixed(1)}" cy="${py(s[0]).toFixed(1)}" r="3.6" fill="#22c55e" stroke="#fff" stroke-width="0.8"/>`;
+      out += `<circle cx="${px(e[1]).toFixed(1)}" cy="${py(e[0]).toFixed(1)}" r="3.6" fill="#ef4444" stroke="#fff" stroke-width="0.8"/>`;
+      document.getElementById("tracks-map-sub").textContent = `${c.name} : ${c.start_date} → ${c.end_date} (${c.duration_days} j)`;
+    }
+  } else {
+    document.getElementById("tracks-map-sub").textContent = `Tous les ${sortedYearCyclones.length} chemins réels de ${yr}`;
+  }
+  svg.innerHTML = out;
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  const isTracks = (mode === "tracks");
+  document.getElementById("tab-view-globe").classList.toggle("view-active", !isTracks);
+  document.getElementById("tab-view-tracks").classList.toggle("view-active", isTracks);
+  document.getElementById("tab-view-globe").setAttribute("aria-pressed", String(!isTracks));
+  document.getElementById("tab-view-tracks").setAttribute("aria-pressed", String(isTracks));
+  document.getElementById("tracks-panel").style.display = isTracks ? "block" : "none";
+  document.getElementById("tracks-map-card").style.display = isTracks ? "block" : "none";
+
+  if (isTracks) {
+    allYearsMode = false;
+    document.getElementById("btn-all-years").classList.remove("on", "gold");
+    isPlaying = false; updatePlayBtn();
+  }
+  rebuildYearLayers(currentYear);
+}
+
+// --- 4. MISE À JOUR PÉDAGOGIE, COMPTEURS & GRAPHIQUES SVG ---
+function updatePanelsForYear(yr) {
+  const st = catalog.yearly_stats.find(s => s.year === yr);
+  if (!st) return;
+  const tot = catalog.totals;
+
+  if (allYearsMode) {
+    document.getElementById("year-display").textContent = "1995–2026";
+    document.getElementById("kpi-year").textContent = "1995–2026 (32 ans)";
+    document.getElementById("year-caption").textContent = "Cumul complet 32 ans : tous les séismes M≥5 + cyclones Cat 4–5 + tornades EF2–EF5";
+    document.getElementById("kpi-quakes").textContent = tot.earthquakes_m5.toLocaleString("fr-FR");
+    document.getElementById("kpi-quakes-sub").textContent = `${tot.earthquakes_m6.toLocaleString("fr-FR")} M≥6 · monde entier`;
+    document.getElementById("kpi-cyclones").textContent = tot.cyclones.toLocaleString("fr-FR");
+    document.getElementById("kpi-cyclones-sub").textContent = "monde entier (IBTrACS)";
+    document.getElementById("kpi-tornadoes").textContent = tot.tornadoes.toLocaleString("fr-FR");
+    document.getElementById("kpi-tornadoes-sub").textContent = "États-Unis uniquement (SPC/NCEI)";
+  } else {
+    document.getElementById("year-display").textContent = String(yr);
+    document.getElementById("kpi-year").textContent = String(yr);
+    document.getElementById("year-slider").value = String(yr);
+    document.getElementById("year-caption").textContent =
+      yr === 2026 ? "Année 2026 en cours (données officielles jusqu'au 21 nov. 2026)" : `Année complète officielle ${yr}`;
+
+    document.getElementById("kpi-quakes").textContent = st.earthquakes_m5.toLocaleString("fr-FR");
+    document.getElementById("kpi-quakes-sub").textContent = `${st.earthquakes_m6} M≥6 · max M${st.earthquakes_max_mag}`;
+    document.getElementById("kpi-cyclones").textContent = st.cyclones.toLocaleString("fr-FR");
+    document.getElementById("kpi-cyclones-sub").textContent = `max ${Math.round(st.cyclones_max_wind_kmh)} km/h · ${st.cyclones_cat45} cat 4-5`;
+    document.getElementById("kpi-tornadoes").textContent = st.tornadoes.toLocaleString("fr-FR");
+    document.getElementById("kpi-tornadoes-sub").textContent = `EF3+ : ${st.tornadoes_ef3plus} · USA uniquement`;
+  }
+
+  // Encadré pédagogique 3 lignes mis à jour en direct (langage enfant de 6 ans)
+  const activeNames = [];
+  if (allYearsMode) {
+    if (showQuakes) activeNames.push(`${tot.earthquakes_m5.toLocaleString("fr-FR")} séismes mondiaux (dont seulement 263 séismes sur le sol africain = 0,48 % mondial)`);
+    if (showCyclones) activeNames.push(`grands cyclones Cat 4–5 mondiaux (dont Est-Afrique & Madagascar)`);
+    if (showTornadoes) activeNames.push(`tornades violentes EF2–EF5 (archive États-Unis uniquement)`);
+  } else {
+    if (showQuakes) activeNames.push(`${st.earthquakes_m5.toLocaleString("fr-FR")} vrais séismes mondiaux`);
+    if (showCyclones) activeNames.push(`${st.cyclones} vrais cyclones mondiaux`);
+    if (showTornadoes) activeNames.push(`${st.tornadoes.toLocaleString("fr-FR")} vraies tornades (archive États-Unis uniquement)`);
+  }
+
+  document.getElementById("ped-what").textContent = viewMode === "tracks"
+    ? `Vue Trajectoires (${yr}) : chaque ligne est un vrai cyclone PASSÉ et TERMINÉ, avec son point vert de naissance (🟢), son pic (⚡) et son point rouge de fin (🔴).`
+    : (activeNames.length
+      ? (allYearsMode
+        ? `Cumul 1995–2026 sur vraie photo satellite NASA : ${activeNames.join(", ")}. (Rejeu d'événements passés — clique sur « 🗺️ Vue 2 : Trajectoires & Dates » pour voir chaque chemin figé).`
+        : `En ${yr}, sur vraie photo satellite NASA : ${activeNames.join(", ")}. (Rejeu d'événements passés, pas continus — ouvre « 🗺️ Vue 2 : Trajectoires & Dates » pour voir début et fin).`)
+      : "Tous les calques sont éteints : clique sur un bouton en haut (Séismes, Cyclones ou Tornades) pour allumer les phénomènes !");
+
+  const rEqCy = catalog.correlations.yearly_pearson.earthquakes_vs_cyclones;
+  const rEqTo = catalog.correlations.yearly_pearson.earthquakes_vs_tornadoes;
+  const sTo = catalog.correlations.seasonality_ratio_max_min.tornadoes;
+  const sEq = catalog.correlations.seasonality_ratio_max_min.earthquakes;
+  document.getElementById("ped-nums").textContent =
+    `Sur 32 ans (1995–2026) : ${tot.earthquakes_m5.toLocaleString("fr-FR")} séismes M≥5, ${tot.cyclones.toLocaleString("fr-FR")} cyclones et ${tot.tornadoes.toLocaleString("fr-FR")} tornades US. ` +
+    `Verdict des maths : la météo adore les saisons chaudes (tornades ×${sTo} au pic), les séismes arrivent toute l'année (×${sEq}) et ne déclenchent pas les tempêtes (r = ${rEqCy} et ${rEqTo}).`;
+
+  renderYearlyChart();
+}
+
+function renderYearlyChart() {
+  if (!catalog) return;
+  const svg = document.getElementById("chart-yearly-svg");
+  const W = 348, H = 168, padL = 34, padR = 10, padT = 12, padB = 22;
+  const stats = catalog.yearly_stats;
+  const maxVal = Math.max(
+    ...stats.map(s => Math.max(s.earthquakes_m5, s.cyclones * 20, s.tornadoes))
+  ) * 1.08;
+
+  const sx = i => padL + (i / (stats.length - 1)) * (W - padL - padR);
+  const sy = v => H - padB - (v / maxVal) * (H - padT - padB);
+
+  let out = "";
+  for (let k = 0; k <= 4; k++) {
+    const v = (maxVal / 4) * k;
+    const y = sy(v);
+    out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>`;
+    out += `<text x="${padL - 4}" y="${y + 3}" fill="#94a3b8" font-size="8.5" text-anchor="end">${Math.round(v)}</text>`;
+  }
+  [1995, 2000, 2005, 2010, 2015, 2020, 2026].forEach(yLbl => {
+    const idx = yLbl - 1995;
+    out += `<text x="${sx(idx)}" y="${H - 6}" fill="#94a3b8" font-size="8.5" text-anchor="middle">${yLbl}</text>`;
+  });
+
+  // Marqueur vertical doré de l'année active
+  const curIdx = currentYear - 1995;
+  const curX = sx(curIdx);
+  out += `<line x1="${curX}" y1="${padT}" x2="${curX}" y2="${H - padB}" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="3 2"/>`;
+
+  const poly = fn => stats.map((s, i) => `${sx(i).toFixed(1)},${sy(fn(s)).toFixed(1)}`).join(" ");
+  if (showQuakes) out += `<polyline fill="none" stroke="#f97316" stroke-width="2" points="${poly(s => s.earthquakes_m5)}"/>`;
+  if (showCyclones) out += `<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${poly(s => s.cyclones * 20)}"/>`;
+  if (showTornadoes) out += `<polyline fill="none" stroke="#34d399" stroke-width="2" points="${poly(s => s.tornadoes)}"/>`;
+
+  // Zones cliquables invisibles par année
+  const colW = (W - padL - padR) / stats.length;
+  stats.forEach((s, i) => {
+    out += `<rect data-yr="${s.year}" x="${(sx(i) - colW/2).toFixed(1)}" y="${padT}" width="${colW.toFixed(1)}" height="${H - padT - padB}" fill="transparent" style="cursor:pointer"/>`;
+  });
+  svg.innerHTML = out;
+  svg.querySelectorAll("rect[data-yr]").forEach(r => {
+    r.addEventListener("click", () => {
+      isPlaying = false; allYearsMode = false;
+      document.getElementById("btn-all-years").classList.remove("on", "gold");
+      updatePlayBtn();
+      currentYear = parseInt(r.dataset.yr, 10);
+      rebuildYearLayers(currentYear);
+    });
+  });
+}
+
+function renderCompareChart() {
+  if (!catalog) return;
+  const svg = document.getElementById("chart-compare-svg");
+  const W = 348, H = 160, padL = 34, padR = 10, padT = 12, padB = 24;
+  let out = "";
+
+  if (compareMode === "seasons") {
+    document.getElementById("compare-title").textContent = "Saisons (Jan–Déc) : météo en cloche vs séismes plats";
+    const ms = catalog.monthly_seasonality;
+    const maxV = Math.max(...ms.map(m => Math.max(m.earthquakes, m.cyclones * 10, m.tornadoes))) * 1.1;
+    const sy = v => H - padB - (v / maxV) * (H - padT - padB);
+    const step = (W - padL - padR) / 12;
+
+    for (let k = 0; k <= 3; k++) {
+      const v = (maxV / 3) * k, y = sy(v);
+      out += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.16)" stroke-width="1"/>`;
+      out += `<text x="${padL - 4}" y="${y + 3}" fill="#94a3b8" font-size="8.5" text-anchor="end">${Math.round(v)}</text>`;
+    }
+    ms.forEach((m, i) => {
+      const bx = padL + i * step + 2;
+      const bw = Math.max(3, (step - 6) / 3);
+      const bars = [
+        [m.earthquakes, "#f97316"],
+        [m.cyclones * 10, "#38bdf8"],
+        [m.tornadoes, "#34d399"],
+      ];
+      bars.forEach(([val, col], j) => {
+        const y = sy(val), h = Math.max(1, H - padB - y);
+        out += `<rect x="${(bx + j * bw).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 0.8).toFixed(1)}" height="${h.toFixed(1)}" fill="${col}" rx="1.5"/>`;
+      });
+      out += `<text x="${(bx + step * 0.4).toFixed(1)}" y="${H - 7}" fill="#94a3b8" font-size="8.5" text-anchor="middle">${m.label}</text>`;
+    });
+  } else if (compareMode === "ef") {
+    document.getElementById("compare-title").textContent = "Tornades 1995–2026 par force (échelle EF0 à EF5)";
+    const dist = catalog.tornado_ef_distribution;
+    const keys = ["EF0", "EF1", "EF2", "EF3", "EF4", "EF5"];
+    const maxV = Math.max(...keys.map(k => dist[k] || 0)) * 1.12;
+    const step = (W - padL - padR) / keys.length;
+    const colors = ["#34d399", "#22d3ee", "#facc15", "#f97316", "#f43f5e", "#e879f9"];
+
+    keys.forEach((k, i) => {
+      const val = dist[k] || 0;
+      const bh = Math.max(4, (val / maxV) * (H - padT - padB - 12));
+      const x = padL + i * step + 8;
+      const y = H - padB - bh;
+      out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(step - 16).toFixed(1)}" height="${bh.toFixed(1)}" fill="${colors[i]}" rx="4"/>`;
+      out += `<text x="${(x + (step - 16)/2).toFixed(1)}" y="${(y - 4).toFixed(1)}" fill="#f8fafc" font-size="9" font-weight="700" text-anchor="middle">${val.toLocaleString("fr-FR")}</text>`;
+      out += `<text x="${(x + (step - 16)/2).toFixed(1)}" y="${H - 7}" fill="#cbd5e1" font-size="9.5" font-weight="700" text-anchor="middle">${k}</text>`;
+    });
+  } else {
+    document.getElementById("compare-title").textContent = "Cyclones, Ouragans & Typhons par océan (1995–2026)";
+    const basins = catalog.geographic_distribution.cyclone_basins.slice(0, 6);
+    const maxV = Math.max(...basins.map(b => b.count)) * 1.12;
+    const rowH = (H - padT - 10) / basins.length;
+    basins.forEach((b, i) => {
+      const y = padT + i * rowH;
+      const bw = Math.max(8, (b.count / maxV) * (W - 155));
+      out += `<text x="4" y="${(y + 13).toFixed(1)}" fill="#cbd5e1" font-size="9.5">${b.code} · ${b.name.slice(0, 18)}</text>`;
+      out += `<rect x="132" y="${(y + 4).toFixed(1)}" width="${bw.toFixed(1)}" height="${(rowH - 9).toFixed(1)}" fill="#38bdf8" rx="3"/>`;
+      out += `<text x="${(136 + bw).toFixed(1)}" y="${(y + 13).toFixed(1)}" fill="#fef08a" font-size="9.5" font-weight="700">${b.count}</text>`;
+    });
+  }
+  svg.innerHTML = out;
+}
+
+function renderCorrelationsTable() {
+  const cy = catalog.correlations.yearly_pearson;
+  const cm = catalog.correlations.monthly_pearson;
+  const verdict = r => Math.abs(r) < 0.35
+    ? `<span class="badge b-green">Indépendants</span>`
+    : (r > 0 ? `<span class="badge b-gold">Saisons proches</span>` : `<span class="badge b-cyan">Décalés</span>`);
+
+  const rows = [
+    ["Séismes vs Cyclones", cy.earthquakes_vs_cyclones, cm.earthquakes_vs_cyclones, verdict(cy.earthquakes_vs_cyclones)],
+    ["Séismes vs Tornades", cy.earthquakes_vs_tornadoes, cm.earthquakes_vs_tornadoes, verdict(cy.earthquakes_vs_tornadoes)],
+    ["Cyclones vs Tornades", cy.cyclones_vs_tornadoes, cm.cyclones_vs_tornadoes, verdict(cm.cyclones_vs_tornadoes)],
+  ];
+  document.getElementById("corr-tbody").innerHTML = rows.map(([lbl, ry, rm, v]) =>
+    `<tr><td>${lbl}</td><td class="num">${ry >= 0 ? "+" : ""}${ry.toFixed(2)}</td><td class="num">${rm >= 0 ? "+" : ""}${rm.toFixed(2)}</td><td>${v}</td></tr>`
+  ).join("");
+}
+
+// --- 5. ÉTIQUETTES 3D FLOTTANTES SUR LA FACE VISIBLE DU GLOBE ---
+const labelsRoot = document.getElementById("labels-3d");
+const staticAnchors = [
+  { lat: 36, lon: 140, text: "🔥 Ceinture de Feu (plaques tectoniques)", cls: "quake", layer: "quakes" },
+  { lat: 24, lon: -72, text: "🌀 Ouragans Atlantique (tournent à gauche ↺)", cls: "cyclone", layer: "cyclones" },
+  { lat: -20, lon: 50, text: "🌀 Océan Indien / Madagascar (tournent à droite ↻)", cls: "cyclone", layer: "cyclones" },
+  { lat: 37, lon: -97, text: "🌪️ Allée des Tornades (archive USA)", cls: "tornado", layer: "tornadoes" },
+  { lat: 12, lon: 24, text: "🌍 Afrique : 263 séismes sur le sol africain (0,48 % mondial · ~8/an)", cls: "gold", layer: "all" },
+  { lat: 47, lon: 2, text: "🇪🇺 Europe/France (ESWD & Keraunos)", cls: "gold", layer: "all" },
+];
+const tmpVec = new THREE.Vector3();
+const camDir = new THREE.Vector3();
+
+function updateLabels3D() {
+  const doraAnchors = showDoraLife
+    ? DORA_LIFE_SITES.map(s => ({ lat: s.lat, lon: s.lon, text: s.tag, cls: "tornado", layer: "all" }))
+    : [];
+  const all = [...staticAnchors, ...dynamicAnchors, ...doraAnchors].filter(a => {
+    if (a.layer === "quakes") return showQuakes;
+    if (a.layer === "cyclones") return showCyclones;
+    if (a.layer === "tornadoes") return showTornadoes;
+    return true;
+  });
+
+  while (labelsRoot.children.length < all.length) {
+    const d = document.createElement("div");
+    d.className = "lbl3d";
+    labelsRoot.appendChild(d);
+  }
+  while (labelsRoot.children.length > all.length) {
+    labelsRoot.removeChild(labelsRoot.lastChild);
+  }
+
+  const w = window.innerWidth, h = window.innerHeight;
+  camDir.copy(camera.position).normalize();
+
+  all.forEach((a, idx) => {
+    const el = labelsRoot.children[idx];
+    const worldPos = latLonToVec3(a.lat, a.lon, EARTH_R + 0.45);
+    // Cache l'étiquette si elle est sur la face cachée de la planète
+    const dot = worldPos.clone().normalize().dot(camDir);
+    if (dot < 0.12) {
+      el.style.display = "none";
+      return;
+    }
+    tmpVec.copy(worldPos).project(camera);
+    if (tmpVec.z > 1) { el.style.display = "none"; return; }
+    el.style.display = "block";
+    el.style.left = ((tmpVec.x * 0.5 + 0.5) * w).toFixed(0) + "px";
+    el.style.top = ((-tmpVec.y * 0.5 + 0.5) * h).toFixed(0) + "px";
+    el.className = "lbl3d " + a.cls;
+    el.textContent = a.text;
+  });
+}
+
+// --- 6. GUIDE INTERACTIF PAS À PAS (AVEC SPOTLIGHT SVG) ---
+const tourSteps = [
+  {
+    title: "1. Bienvenue sur notre vraie planète Terre (1995–2026)",
+    text: "Tout ce que tu vois est 100 % VRAI : 32 années d'archives officielles de la NASA/NOAA et de l'USGS. Tu peux faire tourner le globe avec la souris et zoomer avec la molette.",
+    targetId: "box-pedago-terre",
+    onEnter: () => {
+      showQuakes = true; showCyclones = true; showTornadoes = true; syncLayerButtons();
+      currentYear = 2011; rebuildYearLayers(2011);
+      autoSpin = true; updateSpinBtn();
+    },
+  },
+  {
+    title: "2. Les Séismes : le puzzle géant qui frotte (Ceinture de Feu)",
+    text: "Regarde autour de l'océan Pacifique : c'est là que les grandes plaques de roche se cognent. En 2011, tu vois l'énorme cercle rouge au Japon (magnitude 9.1). Les séismes arrivent toute l'année, sans jamais dépendre de la météo.",
+    targetId: "toggle-quakes",
+    onEnter: () => {
+      showQuakes = true; showCyclones = false; showTornadoes = false; syncLayerButtons();
+      currentYear = 2011; rebuildYearLayers(2011);
+      autoSpin = false; updateSpinBtn();
+      focusLatLon(35, 140, 22);
+    },
+  },
+  {
+    title: "3. Les Cyclones, Ouragans et Typhons : les toupies des océans chauds",
+    text: "En 2005 (année de Katrina), regarde les spirales bleues et dorées sur l'Atlantique : l'eau chaude donne de l'énergie, et la rotation de la Terre fait tourner les cyclones vers la gauche au Nord (↺) et vers la droite au Sud (↻) !",
+    targetId: "toggle-cyclones",
+    onEnter: () => {
+      showQuakes = false; showCyclones = true; showTornadoes = false; syncLayerButtons();
+      currentYear = 2005; rebuildYearLayers(2005);
+      autoSpin = false; updateSpinBtn();
+      focusLatLon(24, -75, 22);
+    },
+  },
+  {
+    title: "4. Les Tornades : des entonnoirs ultra-rapides sur la terre ferme",
+    text: "Ici aux États-Unis (l'Allée des Tornades), l'air chaud du golfe du Mexique cogne l'air froid venu du Nord : cela crée plus de 1 200 tornades par an (échelle EF0 à EF5). En Europe et en France, elles sont suivies par ESWD et Keraunos.",
+    targetId: "toggle-tornadoes",
+    onEnter: () => {
+      showQuakes = false; showCyclones = false; showTornadoes = true; syncLayerButtons();
+      currentYear = 2011; rebuildYearLayers(2011);
+      autoSpin = false; updateSpinBtn();
+      focusLatLon(37, -94, 21);
+    },
+  },
+  {
+    title: "5. Le grand verdict des chiffres (1995–2026)",
+    text: "Regarde les graphiques à droite : les tornades explosent en mai-juin et les cyclones en août-octobre (car ils ont besoin de chaleur), tandis que les séismes restent plats toute l'année ! Tu peux cliquer sur ▶ Lire 1995→2026 pour voir défiler les 32 années.",
+    targetId: "panel-right",
+    onEnter: () => {
+      showQuakes = true; showCyclones = true; showTornadoes = true; syncLayerButtons();
+      compareMode = "seasons";
+      document.querySelectorAll(".mini-tab").forEach(b => b.classList.toggle("active", b.dataset.cmode === "seasons"));
+      renderCompareChart();
+      autoSpin = true; updateSpinBtn();
+    },
+  },
+];
+
+let tourIdx = -1;
+function showTourStep(idx) {
+  tourIdx = idx;
+  const banner = document.getElementById("tour-banner");
+  const svg = document.getElementById("tour-spotlight-svg");
+  if (idx < 0 || idx >= tourSteps.length) {
+    banner.classList.remove("open");
+    svg.style.display = "none";
+    return;
+  }
+  const step = tourSteps[idx];
+  banner.classList.add("open");
+  svg.style.display = "block";
+  document.getElementById("tour-step").textContent = `Guide interactif · Étape ${idx + 1} sur ${tourSteps.length}`;
+  document.getElementById("tour-title").textContent = step.title;
+  document.getElementById("tour-text").textContent = step.text;
+  document.getElementById("tour-prev").disabled = (idx === 0);
+  document.getElementById("tour-next").textContent = idx === tourSteps.length - 1 ? "✓ Terminer la visite" : "Étape suivante →";
+
+  if (step.onEnter) step.onEnter();
+  const target = document.getElementById(step.targetId);
+  if (target) {
+    const r = target.getBoundingClientRect();
+    const pad = 6;
+    const cut = document.getElementById("spotlight-cutout");
+    cut.setAttribute("x", Math.max(0, r.left - pad));
+    cut.setAttribute("y", Math.max(0, r.top - pad));
+    cut.setAttribute("width", r.width + pad * 2);
+    cut.setAttribute("height", r.height + pad * 2);
+  }
+}
+
+document.getElementById("btn-tour-guide").addEventListener("click", () => {
+  showTourStep(tourIdx >= 0 ? -1 : 0);
+});
+document.getElementById("tour-close").addEventListener("click", () => showTourStep(-1));
+document.getElementById("tour-prev").addEventListener("click", () => { if (tourIdx > 0) showTourStep(tourIdx - 1); });
+document.getElementById("tour-next").addEventListener("click", () => {
+  if (tourIdx < tourSteps.length - 1) showTourStep(tourIdx + 1);
+  else showTourStep(-1);
+});
+window.addEventListener("keydown", e => { if (e.key === "Escape" && tourIdx >= 0) showTourStep(-1); });
+
+// --- 7. CONTRÔLES INTERACTIFS ---
+function syncLayerButtons() {
+  const bQ = document.getElementById("toggle-quakes");
+  const bC = document.getElementById("toggle-cyclones");
+  const bT = document.getElementById("toggle-tornadoes");
+  bQ.classList.toggle("on-quake", showQuakes); bQ.setAttribute("aria-pressed", String(showQuakes));
+  bC.classList.toggle("on-cyclone", showCyclones); bC.setAttribute("aria-pressed", String(showCyclones));
+  bT.classList.toggle("on-tornado", showTornadoes); bT.setAttribute("aria-pressed", String(showTornadoes));
+  quakeGroup.visible = showQuakes;
+  cycloneGroup.visible = showCyclones;
+  tornadoGroup.visible = showTornadoes;
+}
+function updatePlayBtn() {
+  const b = document.getElementById("btn-play");
+  b.textContent = isPlaying ? "⏸ Pause" : "▶ Lire 1995→2026";
+  b.classList.toggle("gold", isPlaying);
+  b.classList.toggle("on", true);
+}
+function updateSpinBtn() {
+  const b = document.getElementById("btn-auto-spin");
+  b.textContent = autoSpin ? "Rotation Terre : ON" : "Rotation Terre : OFF";
+  b.classList.toggle("on", autoSpin);
+}
+
+document.getElementById("tab-view-globe").addEventListener("click", () => setViewMode("globe"));
+document.getElementById("tab-view-tracks").addEventListener("click", () => setViewMode("tracks"));
+document.getElementById("cyclone-select").addEventListener("change", e => {
+  selectedCycloneKey = e.target.value;
+  trackReplayPct = 100;
+  document.getElementById("track-replay-slider").value = "100";
+  renderTrackView3D(currentYear);
+  renderTracksMap2D(currentYear);
+});
+document.getElementById("track-replay-slider").addEventListener("input", e => {
+  trackFrozen = true;
+  document.getElementById("btn-track-freeze").textContent = "▶ Rejouer son voyage";
+  document.getElementById("btn-track-freeze").classList.remove("gold");
+  trackReplayPct = parseInt(e.target.value, 10);
+  updateTrackReplayPosition();
+});
+document.getElementById("btn-track-freeze").addEventListener("click", e => {
+  trackFrozen = !trackFrozen;
+  if (!trackFrozen && trackReplayPct >= 100) trackReplayPct = 0;
+  e.target.textContent = trackFrozen ? "▶ Rejouer son voyage" : "⏸ Figer le chemin";
+  e.target.classList.toggle("gold", !trackFrozen);
+  updateTrackReplayPosition();
+});
+document.getElementById("btn-track-focus").addEventListener("click", () => {
+  if (trackReplayObj && trackReplayObj.cyc && trackReplayObj.cyc.track.length) {
+    const mid = trackReplayObj.cyc.track[Math.floor(trackReplayObj.cyc.track.length / 2)];
+    autoSpin = false; updateSpinBtn();
+    focusLatLon(mid[0], mid[1], 20);
+  }
+});
+
+document.getElementById("toggle-quakes").addEventListener("click", () => { showQuakes = !showQuakes; syncLayerButtons(); updatePanelsForYear(currentYear); });
+document.getElementById("toggle-cyclones").addEventListener("click", () => { showCyclones = !showCyclones; syncLayerButtons(); updatePanelsForYear(currentYear); });
+document.getElementById("toggle-tornadoes").addEventListener("click", () => { showTornadoes = !showTornadoes; syncLayerButtons(); updatePanelsForYear(currentYear); });
+
+document.getElementById("year-slider").addEventListener("input", e => {
+  isPlaying = false; allYearsMode = false;
+  document.getElementById("btn-all-years").classList.remove("on", "gold");
+  updatePlayBtn();
+  currentYear = parseInt(e.target.value, 10);
+  rebuildYearLayers(currentYear);
+});
+document.getElementById("btn-play").addEventListener("click", () => {
+  allYearsMode = false;
+  document.getElementById("btn-all-years").classList.remove("on", "gold");
+  isPlaying = !isPlaying;
+  if (isPlaying && currentYear >= 2026) currentYear = 1995;
+  updatePlayBtn();
+});
+document.getElementById("btn-all-years").addEventListener("click", e => {
+  allYearsMode = !allYearsMode;
+  if (allYearsMode) { isPlaying = false; updatePlayBtn(); }
+  e.target.classList.toggle("on", allYearsMode);
+  e.target.classList.toggle("gold", allYearsMode);
+  rebuildYearLayers(currentYear);
+});
+document.getElementById("btn-clouds").addEventListener("click", e => {
+  showClouds = !showClouds;
+  if (cloudsMesh) cloudsMesh.visible = showClouds;
+  e.target.textContent = showClouds ? "☁️ Nuages NASA : ON" : "☁️ Nuages NASA : OFF";
+  e.target.classList.toggle("on", showClouds);
+});
+document.getElementById("btn-quake-filter").addEventListener("click", e => {
+  onlyMajorQuakes = !onlyMajorQuakes;
+  e.target.textContent = onlyMajorQuakes ? "Séismes : Grands M≥6.0" : "Séismes : Tous M≥5.0";
+  e.target.classList.toggle("on", onlyMajorQuakes);
+  rebuildYearLayers(currentYear);
+});
+document.getElementById("btn-auto-spin").addEventListener("click", () => {
+  autoSpin = !autoSpin; updateSpinBtn();
+});
+document.querySelectorAll("button[data-preset]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    isPlaying = false; allYearsMode = false;
+    document.getElementById("btn-all-years").classList.remove("on", "gold");
+    updatePlayBtn();
+    const p = btn.dataset.preset;
+    autoSpin = false; updateSpinBtn();
+    if (p === "afrique2023") {
+      currentYear = 2023;
+      showQuakes = true; showCyclones = true; syncLayerButtons();
+      rebuildYearLayers(2023);
+      focusLatLon(6, 22, 22);
+      return;
+    }
+    const yr = parseInt(p, 10);
+    currentYear = yr;
+    rebuildYearLayers(yr);
+    if (yr === 2005) focusLatLon(27, -85, 22);
+    if (yr === 2011) focusLatLon(38, 142, 22);
+  });
+});
+document.querySelectorAll(".mini-tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    compareMode = tab.dataset.cmode;
+    document.querySelectorAll(".mini-tab").forEach(b => b.classList.toggle("active", b === tab));
+    renderCompareChart();
+  });
+});
+
+function focusDoraSite(idx) {
+  doraSiteIdx = (idx + DORA_LIFE_SITES.length) % DORA_LIFE_SITES.length;
+  const s = DORA_LIFE_SITES[doraSiteIdx];
+  autoSpin = false; updateSpinBtn();
+  focusLatLon(s.lat, s.lon, 19.5);
+  document.getElementById("btn-dora-next").textContent = `📍 Site suivant (${doraSiteIdx + 1}/${DORA_LIFE_SITES.length}) →`;
+  document.getElementById("ped-what").textContent = `🗺️ Dora la Carte — ${s.name} (GPS : ${s.lat}°, ${s.lon}° · Profondeur : ${s.depth}) : ${s.what}`;
+  document.getElementById("ped-phys").textContent = s.phys;
+}
+
+document.getElementById("btn-dora-life").addEventListener("click", e => {
+  showDoraLife = !showDoraLife;
+  doraLifeGroup.visible = showDoraLife;
+  e.target.classList.toggle("on", showDoraLife);
+  document.getElementById("btn-dora-next").style.display = showDoraLife ? "block" : "none";
+  if (showDoraLife) {
+    focusDoraSite(0);
+  } else {
+    updatePanelsForYear(currentYear);
+  }
+});
+document.getElementById("btn-dora-next").addEventListener("click", () => {
+  if (!showDoraLife) return;
+  focusDoraSite(doraSiteIdx + 1);
+});
+
+// --- 8. CHARGEMENT CATALOGUE RÉEL & BOUCLE 60 FPS ---
+async function init() {
+  const res = await fetch("./terre_catalogue.json");
+  catalog = await res.json();
+  initEarthShell(catalog.land_polygons || []);
+
+  const tot = catalog.totals;
+  document.getElementById("status-line").textContent =
+    `1995–2026 chargés : ${tot.earthquakes_m5.toLocaleString("fr-FR")} séismes M≥5 (USGS) · ${tot.cyclones.toLocaleString("fr-FR")} cyclones (IBTrACS) · ${tot.tornadoes.toLocaleString("fr-FR")} tornades (SPC/NCEI)`;
+
+  renderCorrelationsTable();
+  renderCompareChart();
+  rebuildYearLayers(currentYear);
+  updateSpinBtn();
+  updatePlayBtn();
+}
+
+let lastT = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+
+  updateCamera(dt);
+  if (cloudsMesh && showClouds) cloudsMesh.rotation.y += dt * 0.012;
+
+  // Lecture temporelle animée 1995 -> 2026
+  if (isPlaying && catalog) {
+    playAcc += dt;
+    if (playAcc >= 1.15) {
+      playAcc = 0;
+      currentYear = currentYear >= 2026 ? 1995 : currentYear + 1;
+      rebuildYearLayers(currentYear);
+    }
+  }
+
+  // Animation des cercles d'onde sismiques
+  if (showQuakes) {
+    for (const r of animatedRings) {
+      r.phase = (r.phase + dt * 0.65) % 1.0;
+      const sc = r.baseScale * (0.45 + r.phase * 1.35);
+      r.mesh.scale.setScalar(sc);
+      r.mesh.material.opacity = (1.0 - r.phase) * 0.85;
+    }
+  }
+
+  // Animation des spirales cycloniques (Vue 1 : rejeu annuel ; Vue 2 : rejeu individuel optionnel)
+  if (viewMode === "globe" && showCyclones) {
+    for (const sp of animatedSpirals) {
+      sp.progress = (sp.progress + dt * 0.14) % 1.0;
+      const maxI = sp.pts3d.length - 1;
+      const fIdx = sp.progress * maxI;
+      const i0 = Math.floor(fIdx);
+      const i1 = Math.min(maxI, i0 + 1);
+      const frac = fIdx - i0;
+      const pos = sp.pts3d[i0].clone().lerp(sp.pts3d[i1], frac).normalize().multiplyScalar(EARTH_R + 0.22);
+      sp.mesh.position.copy(pos);
+      sp.mesh.lookAt(pos.clone().multiplyScalar(2));
+      sp.mesh.rotateZ(sp.dir * (now * 0.001) * sp.spinSpeed);
+    }
+  } else if (viewMode === "tracks" && trackReplayObj) {
+    if (!trackFrozen) {
+      trackReplayPct += dt * 22;
+      if (trackReplayPct > 100) trackReplayPct = 0;
+      document.getElementById("track-replay-slider").value = String(Math.round(trackReplayPct));
+      updateTrackReplayPosition();
+    }
+    if (trackReplayObj.mesh.visible) {
+      trackReplayObj.mesh.rotateZ(trackReplayObj.dir * (now * 0.001) * trackReplayObj.spinSpeed);
+    }
+  }
+
+  renderer.render(scene, camera);
+  updateLabels3D();
+}
+
+init().catch(err => {
+  document.getElementById("status-line").textContent = "Erreur de chargement du catalogue réel : " + err;
+});
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
