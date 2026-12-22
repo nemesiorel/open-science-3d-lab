@@ -1,7 +1,7 @@
 "use strict";
 const WORLDS = {
   terre: {
-    url: "./terre/",
+    url: "./terre?v=7",
     kicker: "🌍 Observatoire Terre 3D",
     title: "Séismes, Cyclones & Tornades (1995–2026)",
     see: "La planète Terre en 3D avec les vraies archives mondiales : cercles orange/rouge pour les séismes, spirales bleues pour les cyclones sur les océans, points verts/violets pour les tornades.",
@@ -16,7 +16,7 @@ const WORLDS = {
     ]
   },
   soleil: {
-    url: "./soleil/",
+    url: "./soleil?v=7",
     kicker: "☀️ Observatoire Soleil 3D",
     title: "Naissance de notre étoile & Rencontres stellaires",
     see: "En scène 1, un nuage froid s effondre, s aplatit en disque puis allume notre Soleil. En scène 2, le Soleil voyage dans la Voie Lactée et croise d autres étoiles.",
@@ -31,7 +31,7 @@ const WORLDS = {
     ]
   },
   galaxies: {
-    url: "./sparc/",
+    url: "./sparc?v=7",
     kicker: "🌌 Observatoire Galaxies & Cosmos 3D",
     title: "175 Galaxies SPARC & Expériences Cosmiques",
     see: "Une vraie galaxie spirale animée avec ses mesures Doppler réelles. En cliquant sur un élément 3D, sa fiche rapide apparaît directement.",
@@ -46,7 +46,7 @@ const WORLDS = {
     ]
   },
   elements: {
-    url: "./elements/",
+    url: "./elements?v=7",
     kicker: "⚛️ Observatoire Éléments 3D",
     title: "118 Éléments — Réactions, Vivant, Nature & Formes chimiques",
     see: "Les 118 éléments du tableau périodique (de l hydrogène à l oganesson) en 4 vues 3D : Tableau, Sphère Vivant, Réseau de réactions et Réacteur interactif A + B.",
@@ -101,7 +101,7 @@ function injectLayerStyles(doc) {
   if (!st) {
     st = doc.createElement("style");
     st.id = "obs-public-layer-css";
-    st.textContent = ".topbar, #btn-hud-float, #btn-restore-hud, #btnMetro, #link-labo-vitrine { display: none !important; } body.pub-decouverte .panel-left, body.pub-decouverte .panel-right, body.pub-decouverte .panel, body.pub-decouverte .hud-bottom, body.pub-decouverte .bottom, body.pub-decouverte .hud, body.pub-decouverte .tour-banner, body.pub-decouverte #tour-spotlight-svg, body.pub-decouverte #agent-drawer { display: none !important; } body.pub-decouverte .info-card { bottom: 84px !important; } body.pub-labo .panel-left, body.pub-labo .panel-right, body.pub-labo .panel { top: 68px !important; max-height: calc(100vh - 152px) !important; } body.pub-labo .hud-bottom, body.pub-labo .bottom { display: none !important; }";
+    st.textContent = ".topbar, .story-bar, #btn-hud-float, #btn-restore-hud, #btnMetro, #link-labo-vitrine { display: none !important; } body.pub-decouverte .panel-left, body.pub-decouverte .panel-right, body.pub-decouverte .panel, body.pub-decouverte .hud-bottom, body.pub-decouverte .bottom, body.pub-decouverte .hud, body.pub-decouverte .tour-banner, body.pub-decouverte #tour-spotlight-svg, body.pub-decouverte #agent-drawer { display: none !important; } body.pub-decouverte .info-card { bottom: 84px !important; } body.pub-labo .panel-left, body.pub-labo .panel-right, body.pub-labo .panel { top: 68px !important; max-height: calc(100vh - 152px) !important; } body.pub-labo .hud-bottom, body.pub-labo .bottom { display: none !important; }";
     doc.head.appendChild(st);
   }
   applyLayerMode();
@@ -263,7 +263,18 @@ window.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (state.
 window.observatoirePublic = { switchWorld, setLabo: (on) => { state.labo = Boolean(on); applyLayerMode(); return state.labo; }, setUnderstand, setGuide, getState: () => ({ ...state }) };
 const initWorld = new URLSearchParams(window.location.search).get("world");
 if (initWorld && WORLDS[initWorld]) { switchWorld(initWorld); } else { configureSliderForWorld(); updateTopContextualControls(); renderUnderstand(); }
-setInterval(syncControlsFromIframe, 650);
+// L'iframe peut finir de charger AVANT que ce script pose son écouteur "load"
+// (course trouvée le 30/11 : le bandeau interne restait visible dans le hub).
+function rattraperCadre() {
+  const doc = getDoc();
+  if (!doc) return;
+  if (!doc.getElementById("obs-public-layer-css")) injectLayerStyles(doc);
+  syncControlsFromIframe();
+}
+rattraperCadre();
+setTimeout(rattraperCadre, 400);
+setTimeout(rattraperCadre, 1500);
+setInterval(rattraperCadre, 650);
 
 const btnMethods = document.getElementById("btn-methods");
 const methodsDrawer = document.getElementById("methods-drawer");

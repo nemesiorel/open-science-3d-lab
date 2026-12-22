@@ -18,9 +18,10 @@ import math
 import os
 import statistics
 
-CANDIDATS = ["/home/orel/cockpit-generique", "/home/arthur/cockpit-generique"]
-BASE = next((b for b in CANDIDATS if os.path.isdir(b)), CANDIDATS[0])
-MODULE = os.path.join(BASE, "modules", "observatoire-sparc")
+BASE = os.environ.get("OBSERVATOIRE_BASE") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODULE = os.environ.get("OBSERVATOIRE_MODULE") or (
+    os.path.join(BASE, "sparc") if os.path.isdir(os.path.join(BASE, "sparc"))
+    else os.path.join(BASE, "modules", "observatoire-sparc"))
 MODELS = os.path.join(MODULE, "sparc_models.json")
 MRT = os.path.join(MODULE, "data", "SPARC_Lelli2016c.mrt")
 OUT = os.path.join(MODULE, "statistiques_aic_bic.json")

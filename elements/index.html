@@ -3,6 +3,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="author" content="KAMDEM FOTSO Patrick (nominomi)" />
 <title>Observatoire Éléments 3D — Matière, Vivant &amp; Nature (118 éléments)</title>
@@ -143,6 +144,12 @@
   .reactor-box { background: rgba(15,23,42,0.78); border: 1px solid rgba(251,191,36,0.35); border-radius: 10px; padding: 9px; margin-bottom: 8px; }
   .reactor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
   .preset-wrap { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .lab-warning { margin-top: 7px; padding: 7px 8px; border-left: 3px solid #f59e0b; background: rgba(245,158,11,0.10); border-radius: 0 7px 7px 0; font-size: 10.8px; line-height: 1.45; color: #fde68a; }
+  .lab-card { border-left: 3px solid #f59e0b; }
+  .lab-result-eq { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; font-weight: 800; color: #fbbf24; margin: 6px 0; }
+  .lab-pill { display:inline-block; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:700; background:rgba(245,158,11,.18); color:#fde68a; border:1px solid rgba(245,158,11,.45); }
+  .lab-btn-row { display:flex; gap:6px; margin-top:7px; }
+  .lab-btn-row .chip { flex:1; justify-content:center; text-align:center; }
 
   .story-bar {
     position: fixed; bottom: 10px; left: 10px; right: 10px; z-index: 20;
@@ -176,6 +183,7 @@
     <button class="chip" id="btnModeSphere">🧬 Sphère Vivant</button>
     <button class="chip" id="btnModeReseau">⚡ Réseau Réactions</button>
     <button class="chip gold" id="btnModeReacteur">🧪 Réacteur A + B</button>
+    <button class="chip labo" id="btnModeLabo">🧪 Labo 3D</button>
     <button class="chip" id="btnGuide">▶ Visite guidée</button>
     <button class="chip" id="btnSpin">⏸ Rotation</button>
     <button class="chip" id="btnHudToggle" title="Tout cacher / afficher (touche H)">👁️ HUD (H)</button>
@@ -199,6 +207,19 @@
       <select id="selElemB" class="ctrl-sel" aria-label="Élément B"></select>
     </div>
     <div class="preset-wrap" id="reactorPresets"></div>
+  </div>
+
+  <div id="laboControls" class="reactor-box hide">
+    <div style="font-size:11px;font-weight:700;color:#fbbf24;margin-bottom:6px">🧪 LABO 3D — CHOISIR DEUX SUBSTANCES</div>
+    <div class="reactor-grid">
+      <select id="selLabA" class="ctrl-sel" aria-label="Substance A"></select>
+      <select id="selLabB" class="ctrl-sel" aria-label="Substance B"></select>
+    </div>
+    <div class="lab-btn-row">
+      <button class="chip gold" id="btnVerser">▶ Verser</button>
+      <button class="chip" id="btnResetLab">↺ Réinitialiser</button>
+    </div>
+    <div class="lab-warning"><b>Simulation symbolique.</b> Les quantités, températures et protocoles réels ne sont pas représentés. Ne pas reproduire chez soi.</div>
   </div>
 
   <div id="networkControls" class="filter-row hide">
@@ -284,6 +305,20 @@ let currentTab = "vivant"; // vivant | nature | formes | reactions
 let selectedSym = "C";
 let reactorA = "Na";
 let reactorB = "Cl";
+// --- Laboratoire 3D (version symbolique et sûre) ---
+let labA = "Na";
+let labB = "Cl";
+let labPhase = "idle";      // idle | pourA | pourB | mix | fini
+let labT = 0;
+let labResult = null;
+let labRefs = {};
+const labParticles = [];
+// Paires volontairement limitées : éducation, pas de recette, pas d'explosif.
+const LAB_PAIRS = [
+  ["Na", "Cl"], ["H", "O"], ["Fe", "O"], ["Ca", "C"], ["Ca", "F"],
+  ["Cu", "O"], ["Si", "O"], ["Al", "O"], ["Ti", "O"], ["I", "K"],
+  ["Gd", "N"], ["Pt", "Cl"], ["Co", "C"], ["Mo", "N"], ["Mg", "N"], ["Zn", "Cl"]
+];
 let autoSpin = false;
 let hudHidden = false;
 let activeActe = -1;
@@ -344,6 +379,9 @@ const linksGroup = new THREE.Group();
 scene.add(linksGroup);
 const reactorGroup = new THREE.Group();
 scene.add(reactorGroup);
+const labGroup = new THREE.Group();
+labGroup.visible = false;
+scene.add(labGroup);
 
 const elemMeshes = [];
 const elemTargetPos = new Map();
@@ -630,19 +668,246 @@ function computeTargets() {
   });
 }
 
+// ============================================================================
+// LABO 3D — symbolique, sûr, sans mode opératoire
+// ============================================================================
+function labCouleur(sym) {
+  const e = BY_SYM[sym];
+  const c = STATUT_COLORS[e?.statut_vivant] || 0x38bdf8;
+  return "#" + c.toString(16).padStart(6, "0");
+}
+
+function makeTextSprite(txt, couleur) {
+  const c = document.createElement("canvas");
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "rgba(2,6,23,0.92)";
+  ctx.beginPath(); ctx.arc(64, 64, 50, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = couleur; ctx.lineWidth = 7; ctx.stroke();
+  ctx.fillStyle = couleur; ctx.font = "bold 56px system-ui, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(txt, 64, 68);
+  const tex = new THREE.CanvasTexture(c);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  spr.scale.set(0.95, 0.95, 1);
+  return spr;
+}
+
+function makeTube(sym, x, z) {
+  const g = new THREE.Group();
+  const couleur = STATUT_COLORS[BY_SYM[sym]?.statut_vivant] || 0x38bdf8;
+  const verre = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.26, 0.26, 1.9, 20, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.20, roughness: 0.05, metalness: 0, side: THREE.DoubleSide })
+  );
+  verre.position.y = 0.95;
+  g.add(verre);
+  const fond = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.26, 0.26, 0.06, 20),
+    new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.35, roughness: 0.1 })
+  );
+  fond.position.y = 0.03;
+  g.add(fond);
+  const liqMat = new THREE.MeshStandardMaterial({ color: couleur, emissive: couleur, emissiveIntensity: 0.35, roughness: 0.2, transparent: true, opacity: 0.92 });
+  const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.9, 20), liqMat);
+  liq.position.y = 0.5;
+  g.add(liq);
+  const label = makeTextSprite(sym, labCouleur(sym));
+  label.position.set(0, 2.2, 0);
+  g.add(label);
+  g.position.set(x, -1.4, z);
+  g.userData = { sym, couleur, liquid: liq, liquidMat: liqMat, restX: x, restZ: z };
+  return g;
+}
+
+function makeBeaker(x, z) {
+  const g = new THREE.Group();
+  const verre = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.62, 0.62, 1.15, 24, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0, side: THREE.DoubleSide })
+  );
+  verre.position.y = 0.575;
+  g.add(verre);
+  const fond = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.62, 0.62, 0.06, 24),
+    new THREE.MeshStandardMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.3, roughness: 0.1 })
+  );
+  fond.position.y = 0.03;
+  g.add(fond);
+  const liqMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0ea5e9, emissiveIntensity: 0.22, roughness: 0.15, transparent: true, opacity: 0.75 });
+  const liq = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 1.0, 24), liqMat);
+  liq.position.y = 0.12;
+  liq.scale.y = 0.16;
+  g.add(liq);
+  g.position.set(x, -1.4, z);
+  return { group: g, liquid: liq, liquidMat: liqMat };
+}
+
+function makeAvatar() {
+  const g = new THREE.Group();
+  const blouse = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.82 });
+  const peau = new THREE.MeshStandardMaterial({ color: 0xd6a27a, roughness: 0.75 });
+  const sombre = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.2 });
+  const gant = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.45 });
+  // jambes
+  for (const dx of [-0.2, 0.2]) {
+    const jambe = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 1.1, 10), sombre);
+    jambe.position.set(dx, 0.55, 0); g.add(jambe);
+  }
+  // corps + blouse
+  const corps = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 1.55, 16), blouse);
+  corps.position.y = 1.55; g.add(corps);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), blouse);
+  col.position.y = 2.35; g.add(col);
+  // tête
+  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.38, 20, 16), peau);
+  tete.position.y = 2.75; g.add(tete);
+  // lunettes de protection
+  const bandeau = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.035, 8, 24), sombre);
+  bandeau.rotation.x = Math.PI / 2; bandeau.position.set(0, 2.84, 0.04); g.add(bandeau);
+  for (const dx of [-0.15, 0.15]) {
+    const verre = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.5, transparent: true, opacity: 0.9 }));
+    verre.position.set(dx, 2.84, 0.33); g.add(verre);
+  }
+  // bras articulés
+  const bras = [];
+  for (const dx of [-0.58, 0.58]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(dx, 2.1, 0);
+    const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.1, 1.05, 10), blouse);
+    manche.position.y = -0.52; pivot.add(manche);
+    const main = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), gant);
+    main.position.y = -1.08; pivot.add(main);
+    g.add(pivot); bras.push(pivot);
+  }
+  g.userData = { brasG: bras[0], brasD: bras[1] };
+  g.position.set(0, -2.0, -2.5);
+  g.scale.setScalar(1.15);
+  return g;
+}
+
+function buildLabScene() {
+  labGroup.clear();
+  labParticles.length = 0;
+  const bois = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.85 });
+  const metal = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.5 });
+  const plateau = new THREE.Mesh(new THREE.BoxGeometry(12, 0.32, 5.5), metal);
+  plateau.position.set(0, -1.55, 0.6); labGroup.add(plateau);
+  for (const dx of [-5.2, 5.2]) for (const dz of [-1.4, 2.6]) {
+    const pied = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.4, 0.24), bois);
+    pied.position.set(dx, -2.9, dz); labGroup.add(pied);
+  }
+  const fond = new THREE.Mesh(new THREE.BoxGeometry(12, 3.2, 0.18), new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.9 }));
+  fond.position.set(0, 1.2, -3.6); labGroup.add(fond);
+  const tubeA = makeTube(labA, -2.7, 0.9);
+  const tubeB = makeTube(labB, -1.3, 0.9);
+  const beaker = makeBeaker(1.6, 0.9);
+  const avatar = makeAvatar();
+  labGroup.add(tubeA, tubeB, beaker.group, avatar);
+  labRefs = { tubeA, tubeB, beaker, avatar };
+  labPhase = "idle"; labT = 0; labResult = null;
+}
+
+function labPairInfo() {
+  const eA = BY_SYM[labA], eB = BY_SYM[labB];
+  if (!eA || !eB) return null;
+  return analyzePair(eA, eB);
+}
+
+function spawnLabDrop(pos, couleur, bulle = false) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(bulle ? 0.035 : 0.055, 7, 6),
+    new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.9 })
+  );
+  m.position.copy(pos);
+  labGroup.add(m);
+  labParticles.push({
+    mesh: m,
+    vel: new THREE.Vector3((Math.random() - 0.5) * 0.35, bulle ? 0.9 : -2.1, (Math.random() - 0.5) * 0.35),
+    life: bulle ? 1.1 : 1.0
+  });
+}
+
+function lancerLabo() {
+  if (labPhase !== "idle" && labPhase !== "fini") return;
+  buildLabScene();
+  labResult = labPairInfo();
+  labPhase = "pourA"; labT = 0;
+  renderRightPanel();
+}
+
+function resetLabo() {
+  buildLabScene();
+  renderRightPanel();
+}
+
+function updateLabAnim(dt) {
+  if (!labGroup.visible || labPhase === "idle") return;
+  labT += dt;
+  const ease = k => (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k));
+  if (labPhase === "pourA" || labPhase === "pourB") {
+    const tube = labPhase === "pourA" ? labRefs.tubeA : labRefs.tubeB;
+    if (!tube) return;
+    const k = Math.min(1, labT / 0.7);
+    tube.position.x = tube.userData.restX + (1.55 - tube.userData.restX) * ease(k);
+    tube.position.y = -1.4 + (0.75 + 1.4) * ease(k);
+    tube.rotation.z = -1.15 * ease(Math.max(0, Math.min(1, (labT - 0.7) / 0.35)));
+    if (labT > 0.95) {
+      const bouche = new THREE.Vector3(tube.position.x - 0.5, tube.position.y + 0.3, tube.position.z);
+      if (Math.random() < 0.55) spawnLabDrop(bouche, labResult?.color ?? 0x38bdf8);
+      tube.userData.liquid.scale.y = Math.max(0.12, 1 - Math.min(1, (labT - 0.95) / 0.8));
+    }
+    if (labT > 1.9) {
+      tube.visible = false;
+      labT = 0;
+      if (labPhase === "pourA") labPhase = "pourB";
+      else labPhase = "mix";
+    }
+  } else if (labPhase === "mix") {
+    const k = Math.min(1, labT / 1.2);
+    if (labRefs.beaker) {
+      const cible = new THREE.Color(labResult?.color ?? 0x38bdf8);
+      labRefs.beaker.liquidMat.color.lerpColors(new THREE.Color(0x0ea5e9), cible, ease(k));
+      labRefs.beaker.liquidMat.emissive.copy(cible);
+      labRefs.beaker.liquid.scale.y = 0.16 + 0.5 * ease(k);
+      labRefs.beaker.liquid.position.y = 0.12 + 0.2 * ease(k);
+    }
+    if (Math.random() < 0.25) spawnLabDrop(new THREE.Vector3(1.6 + (Math.random() - 0.5) * 0.7, -1.0, 0.9 + (Math.random() - 0.5) * 0.5), labResult?.color ?? 0x38bdf8, true);
+    if (labT > 1.4) { labPhase = "fini"; renderRightPanel(); }
+  }
+  // gouttes
+  for (let i = labParticles.length - 1; i >= 0; i--) {
+    const p = labParticles[i];
+    p.mesh.position.addScaledVector(p.vel, dt);
+    p.vel.y -= 5.5 * dt;
+    p.life -= dt;
+    p.mesh.material.opacity = Math.max(0, p.life);
+    if (p.life <= 0) { labGroup.remove(p.mesh); labParticles.splice(i, 1); }
+  }
+  // avatar : geste de verser
+  if (labRefs.avatar) {
+    const bras = labRefs.avatar.userData.brasD;
+    const geste = (labPhase === "pourA" || labPhase === "pourB" || labPhase === "mix") ? -0.85 : 0;
+    bras.rotation.x += (geste - bras.rotation.x) * 0.08;
+  }
+}
+
 function setMode(mode) {
   currentMode = mode;
   document.getElementById("btnModeTable").classList.toggle("active", mode === "table");
   document.getElementById("btnModeSphere").classList.toggle("active", mode === "sphere");
   document.getElementById("btnModeReseau").classList.toggle("active", mode === "reseau");
   document.getElementById("btnModeReacteur").classList.toggle("active", mode === "reacteur");
+  document.getElementById("btnModeLabo").classList.toggle("active", mode === "labo");
 
   document.getElementById("reactorControls").classList.toggle("hide", mode !== "reacteur");
+  document.getElementById("laboControls").classList.toggle("hide", mode !== "labo");
   document.getElementById("networkControls").classList.toggle("hide", mode !== "reseau");
-  document.getElementById("statusFilters").classList.toggle("hide", mode === "reacteur" || mode === "reseau");
+  document.getElementById("statusFilters").classList.toggle("hide", mode === "reacteur" || mode === "reseau" || mode === "labo");
 
-  mainGroup.visible = (mode !== "reacteur");
+  mainGroup.visible = (mode !== "reacteur" && mode !== "labo");
   reactorGroup.visible = (mode === "reacteur");
+  labGroup.visible = (mode === "labo");
   shellsGroup.visible = (mode === "sphere");
 
   if (mode === "table") {
@@ -654,10 +919,14 @@ function setMode(mode) {
   } else if (mode === "reseau") {
     targetSpherical = { theta: 0.3, phi: 1.05, radius: 31 };
     autoSpin = true;
-  } else {
+  } else if (mode === "reacteur") {
     targetSpherical = { theta: 0.08, phi: 1.35, radius: 19 };
     autoSpin = false;
     buildReactorScene();
+  } else if (mode === "labo") {
+    targetSpherical = { theta: 0.02, phi: 1.28, radius: 15 };
+    autoSpin = false;
+    buildLabScene();
   }
   document.getElementById("btnSpin").textContent = autoSpin ? "⏸ Rotation" : "▶ Rotation";
 
@@ -682,6 +951,19 @@ function renderLeftList() {
   const list = document.getElementById("elemList");
   const leftTitle = document.getElementById("leftTitle");
   list.innerHTML = "";
+
+  if (currentMode === "labo") {
+    leftTitle.textContent = "Labo 3D — expériences sûres";
+    for (const [a, b] of LAB_PAIRS) {
+      const r = REACTIONS.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+      const div = document.createElement("div");
+      div.className = "rx-card";
+      div.innerHTML = `<div class="rx-eq">${a} + ${b}</div><div class="rx-meta">${r ? r.produit : "Mélange symbolique"}</div>`;
+      div.onclick = () => { labA = a; labB = b; syncLabSelects(); buildLabScene(); renderRightPanel(); };
+      list.appendChild(div);
+    }
+    return;
+  }
 
   if (currentMode === "reseau") {
     leftTitle.textContent = "Réactions Élément ↔ Élément";
@@ -740,6 +1022,54 @@ function renderLeftList() {
 
 function renderRightPanel() {
   const box = document.getElementById("detailContent");
+  if (currentMode === "labo") {
+    const eA = BY_SYM[labA], eB = BY_SYM[labB];
+    if (!labResult) {
+      box.innerHTML = `
+        <h2>🧪 Labo 3D — paillasse</h2>
+        <div class="card lab-card">
+          <h4>Comment ça marche</h4>
+          <p>Choisis deux substances à gauche, puis clique <b>▶ Verser</b>. L'avatar incline les tubes au-dessus du bécher et le mélange réagit.</p>
+        </div>
+        <div class="card">
+          <h4>Substances choisies</h4>
+          <p><b>${eA ? eA.z + " " + eA.symbole + " — " + eA.nom : labA}</b><br>
+          <b>${eB ? eB.z + " " + eB.symbole + " — " + eB.nom : labB}</b></p>
+        </div>
+        <div class="card lab-card">
+          <h4>⚠️ Règle de sécurité</h4>
+          <p>Cette scène est <b>symbolique</b>. Aucune quantité, aucune température et aucun protocole réel n'y figurent. Une réaction de laboratoire ne se tente jamais sans encadrement.</p>
+        </div>`;
+      return;
+    }
+    if (labPhase !== "fini") {
+      box.innerHTML = `
+        <h2>🧪 Mélange en cours…</h2>
+        <div class="card lab-card">
+          <h4>Versement</h4>
+          <p>L'avatar incline les tubes au-dessus du bécher. Le résultat s'affichera à la fin du geste.</p>
+        </div>
+        <div class="card"><h4>Substances</h4><p><b>${eA ? eA.symbole + " — " + eA.nom : labA}</b> + <b>${eB ? eB.symbole + " — " + eB.nom : labB}</b></p></div>`;
+      return;
+    }
+    const info = labResult;
+    box.innerHTML = `
+      <h2>🧪 Résultat du mélange</h2>
+      <div class="card lab-card">
+        <div class="lab-pill">${info.sourceType} · violence : ${info.violence}</div>
+        <div class="lab-result-eq">${info.equation}</div>
+        <div style="font-size:13px;font-weight:700;color:#fff">${info.produit}</div>
+      </div>
+      <div class="card"><h4>🧬 Ce que ça change pour le vivant</h4><p>${info.effet_vivant}</p></div>
+      <div class="card"><h4>🌿 Dans la nature</h4><p>${info.effet_nature}</p></div>
+      <div class="card lab-card">
+        <h4>⚠️ Ne pas reproduire</h4>
+        <p>Le résultat est réel, mais les <b>conditions, doses et gestes</b> ne sont pas représentés. Cette page explique la chimie ; elle ne donne pas de mode opératoire.</p>
+      </div>
+      <div style="font-size:10.8px;color:#94a3b8;margin-top:4px">Source : ${info.source}</div>
+    `;
+    return;
+  }
   if (currentMode === "reacteur") {
     const eA = BY_SYM[reactorA];
     const eB = BY_SYM[reactorB];
@@ -863,6 +1193,13 @@ function syncReactorSelects() {
   document.getElementById("selElemB").value = reactorB;
 }
 
+function syncLabSelects() {
+  const a = document.getElementById("selLabA");
+  const b = document.getElementById("selLabB");
+  if (a) a.value = labA;
+  if (b) b.value = labB;
+}
+
 function basculerHud() {
   hudHidden = !hudHidden;
   ["topbar", "panelLeft", "panelRight", "storyBar"].forEach(id => {
@@ -926,6 +1263,7 @@ document.getElementById("btnModeTable").onclick = () => setMode("table");
 document.getElementById("btnModeSphere").onclick = () => setMode("sphere");
 document.getElementById("btnModeReseau").onclick = () => setMode("reseau");
 document.getElementById("btnModeReacteur").onclick = () => setMode("reacteur");
+document.getElementById("btnModeLabo").onclick = () => setMode("labo");
 document.getElementById("btnHudToggle").onclick = basculerHud;
 document.getElementById("btnRestoreHud").onclick = basculerHud;
 document.getElementById("btnSpin").onclick = () => {
@@ -952,7 +1290,7 @@ document.querySelectorAll("#networkControls .fbtn").forEach(b => {
 
 // Initialisation asynchrone depuis elements_catalogue.json
 async function init() {
-  const res = await fetch("./elements_catalogue.json");
+  const res = await fetch("/elements/elements_catalogue.json");
   CATALOG = await res.json();
   ELEMENTS = CATALOG.elements;
   REACTIONS = CATALOG.reactions;
@@ -985,6 +1323,23 @@ async function init() {
     btn.onclick = () => { reactorA = a; reactorB = b; syncReactorSelects(); buildReactorScene(); renderRightPanel(); };
     preWrap.appendChild(btn);
   }
+
+  // Labo 3D : substances limitées aux paires sûres
+  const selLabA = document.getElementById("selLabA");
+  const selLabB = document.getElementById("selLabB");
+  const symbolesLab = [...new Set(LAB_PAIRS.flat())].sort((a, b) => (BY_SYM[a]?.z || 0) - (BY_SYM[b]?.z || 0));
+  for (const sym of symbolesLab) {
+    const e = BY_SYM[sym];
+    if (!e) continue;
+    const opt = `<option value="${sym}">${e.z}. ${sym} — ${e.nom}</option>`;
+    selLabA.insertAdjacentHTML("beforeend", opt);
+    selLabB.insertAdjacentHTML("beforeend", opt);
+  }
+  syncLabSelects();
+  selLabA.onchange = () => { labA = selLabA.value; buildLabScene(); renderRightPanel(); };
+  selLabB.onchange = () => { labB = selLabB.value; buildLabScene(); renderRightPanel(); };
+  document.getElementById("btnVerser").onclick = lancerLabo;
+  document.getElementById("btnResetLab").onclick = resetLabo;
 
   // Actes de la barre basse
   const stepsEl = document.getElementById("storySteps");
@@ -1048,11 +1403,13 @@ function animate() {
   camera.lookAt(camTarget);
 
   // Interpolation fluide des 118 éléments
-  if (currentMode !== "reacteur") {
+  if (currentMode !== "reacteur" && currentMode !== "labo") {
     for (const m of elemMeshes) {
       const tp = elemTargetPos.get(m.userData.sym);
       if (tp) m.position.lerp(tp, 0.09);
     }
+  } else if (currentMode === "labo") {
+    updateLabAnim(0.016);
   } else {
     reactorGroup.children.forEach(ch => {
       if (ch.name === "reactorCore") { ch.rotation.y = t * 1.4; ch.rotation.x = t * 0.9; }
@@ -1075,7 +1432,7 @@ function animate() {
   for (const m of elemMeshes) {
     const lb = labelEls.get(m.userData.sym);
     if (!lb) continue;
-    if (currentMode === "reacteur" || (!showAll && !keySyms.has(m.userData.sym) && m.material.opacity < 0.5)) {
+    if (currentMode === "reacteur" || currentMode === "labo" || (!showAll && !keySyms.has(m.userData.sym) && m.material.opacity < 0.5)) {
       lb.style.display = "none";
       continue;
     }

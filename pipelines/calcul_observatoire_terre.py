@@ -9,7 +9,7 @@ Télécharge, agrège et analyse les VRAIES archives mondiales officielles (zér
      + références publiques Europe / France  : ESWD (https://eswd.eu/) & Keraunos (https://www.keraunos.org/)
   4. Continents & côtes réelles (fond 3D)    : Natural Earth 110m Land (domaine public)
 
-Sortie : /home/orel/cockpit-generique/modules/observatoire-terre/terre_catalogue.json
+Sortie : terre/terre_catalogue.json (à la racine du site)
 """
 
 import argparse

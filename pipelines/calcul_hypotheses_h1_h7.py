@@ -3,11 +3,11 @@
 """
 Calculateur scientifique unifié H1–H7 (zéro invention, données réelles locales + sources primaires).
 Lit :
-  - /home/orel/cockpit-generique/modules/observatoire-terre/terre_catalogue.json
-  - /home/orel/cockpit-generique/modules/observatoire-sparc/sparc_models.json
+  - terre/terre_catalogue.json
+  - sparc/sparc_models.json
 Écrit :
-  - /home/orel/cockpit-generique/modules/observatoire-sparc/hypotheses_h1_h7.json
-Et synchronise la fiche de résultats chiffrés dans le Codex Sciences via ajouter_fiche.py.
+  - sparc/hypotheses_h1_h7.json
+Et synchronise la fiche de résultats chiffrés dans le Codex Sciences via ajouter_fiche.py (si présent).
 """
 
 import json
@@ -18,10 +18,11 @@ import statistics
 import subprocess
 import sys
 
-TERRE_JSON = "/home/orel/cockpit-generique/modules/observatoire-terre/terre_catalogue.json"
-SPARC_JSON = "/home/orel/cockpit-generique/modules/observatoire-sparc/sparc_models.json"
-OUT_JSON = "/home/orel/cockpit-generique/modules/observatoire-sparc/hypotheses_h1_h7.json"
-CODEX_CLI = "/home/orel/cockpit-generique/modules/codex-sciences/ajouter_fiche.py"
+BASE = os.environ.get("OBSERVATOIRE_BASE") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TERRE_JSON = os.path.join(BASE, "terre", "terre_catalogue.json")
+SPARC_JSON = os.path.join(BASE, "sparc", "sparc_models.json")
+OUT_JSON = os.path.join(BASE, "sparc", "hypotheses_h1_h7.json")
+CODEX_CLI = os.environ.get("CODEX_CLI") or os.path.join(BASE, "codex-sciences", "ajouter_fiche.py")
 
 
 def compute_h2_sparc_shear(sparc):

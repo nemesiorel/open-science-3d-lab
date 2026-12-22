@@ -18,7 +18,7 @@ import os
 import re
 import statistics
 
-BASE = "/home/orel/cockpit-generique/modules/observatoire-sparc"
+BASE = os.environ.get("OBSERVATOIRE_MODULE") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sparc")
 ROT_DIR = os.path.join(BASE, "data", "rotmod")
 JSON_OUT = os.path.join(BASE, "sparc_models.json")
 

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Test avatar</title>
+<style>html,body{margin:0;height:100%;background:#0b1220;overflow:hidden}canvas{display:block}#log{position:fixed;top:8px;left:8px;color:#7dd3fc;font:12px monospace;white-space:pre;max-height:95vh;overflow:auto;background:rgba(2,6,23,.75);padding:8px;border-radius:8px}</style>
+</head><body>
+<div id="log"></div>
+<script type="module">
+import * as THREE from "./vendor/three.module.js";
+import { GLTFLoader } from "./vendor/GLTFLoader.js";
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1220);
+const camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.01, 100);
+camera.position.set(0, 1.25, 3.2);
+camera.lookAt(0, 1.0, 0);
+scene.add(new THREE.AmbientLight(0xbcd4ff, 1.1));
+const key = new THREE.DirectionalLight(0xfff1d6, 2.2); key.position.set(2,4,3); scene.add(key);
+const rim = new THREE.DirectionalLight(0x7dd3fc, 1.2); rim.position.set(-3,2,-2); scene.add(rim);
+const grid = new THREE.GridHelper(4, 20, 0x1e293b, 0x1e293b); scene.add(grid);
+const loader = new GLTFLoader();
+loader.load('./elements/avatar.glb', gltf => {
+  const root = gltf.scene;
+  scene.add(root);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = new THREE.Vector3(); box.getSize(size);
+  const s = 1.75 / size.y;
+  root.scale.setScalar(s);
+  const box2 = new THREE.Box3().setFromObject(root); const c = new THREE.Vector3(); box2.getCenter(c);
+  root.position.y -= box2.min.y;
+  root.position.x -= c.x; root.position.z -= c.z;
+  const bones = [];
+  root.traverse(o => { if (o.isBone) bones.push({name:o.name, pos:o.position.toArray().map(v=>+v.toFixed(3)), rot:o.rotation.toArray().slice(0,3).map(v=>+v.toFixed(3))}); });
+  const mats = [];
+  root.traverse(o => { if (o.isMesh && o.material) { const ms = Array.isArray(o.material)?o.material:[o.material]; ms.forEach(m=>mats.push({name:m.name, mesh:o.name, color:m.color?.getHexString(), map:!!m.map})); } });
+  document.getElementById('log').textContent = 'os=' + bones.length + '\n' + bones.filter(b=>/Arm|Hand|Shoulder|Spine|Head|Hips/i.test(b.name)).map(b=>b.name+' p'+b.pos+' r'+b.rot).join('\n') + '\nMATS\n' + mats.map(m=>m.name+' '+m.color+' tex='+m.map).join('\n');
+  window.__avatar = {root, bones, mats, THREE};
+  console.log('AVATAR_BONES', JSON.stringify(bones));
+  console.log('AVATAR_MATS', JSON.stringify(mats));
+  // Recolor outfit_top en blanc
+  root.traverse(o => { if (o.isMesh && o.material) { const ms = Array.isArray(o.material)?o.material:[o.material]; ms.forEach(m => { if (m.name === 'outfit_top') { m.map = null; m.color.set(0xf1f5f9); m.roughness = 0.85; m.metalness = 0; m.needsUpdate = true; } }); } });
+}, undefined, err => { document.getElementById('log').textContent = 'ERREUR ' + err; });
+function animate(){ requestAnimationFrame(animate); renderer.render(scene,camera); }
+animate();
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script></body></html>

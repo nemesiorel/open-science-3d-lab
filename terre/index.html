@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Observatoire Terre 3D — Séismes, Cyclones &amp; Tornades (1995–2026)</title>
 <style>
@@ -630,10 +631,10 @@ function buildEarthTextureFromPolygons(polygons) {
 function initEarthShell(polygons) {
   const fallbackTex = buildEarthTextureFromPolygons(polygons);
   const loader = new THREE.TextureLoader();
-  const nasaMap = loader.load("./assets/earth_atmos_2048.jpg");
-  const nasaNormal = loader.load("./assets/earth_normal_2048.jpg");
-  const nasaSpec = loader.load("./assets/earth_specular_2048.jpg");
-  const nasaClouds = loader.load("./assets/earth_clouds_1024.png");
+  const nasaMap = loader.load("/terre/assets/earth_atmos_2048.jpg");
+  const nasaNormal = loader.load("/terre/assets/earth_normal_2048.jpg");
+  const nasaSpec = loader.load("/terre/assets/earth_specular_2048.jpg");
+  const nasaClouds = loader.load("/terre/assets/earth_clouds_1024.png");
   nasaMap.anisotropy = 4;
 
   const earthGeo = new THREE.SphereGeometry(EARTH_R, 72, 54);
@@ -1691,7 +1692,7 @@ document.getElementById("btn-dora-next").addEventListener("click", () => {
 
 // --- 8. CHARGEMENT CATALOGUE RÉEL & BOUCLE 60 FPS ---
 async function init() {
-  const res = await fetch("./terre_catalogue.json");
+  const res = await fetch("/terre/terre_catalogue.json");
   catalog = await res.json();
   initEarthShell(catalog.land_polygons || []);
 

@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Open Science 3D Lab — Terre, Soleil, 175 Galaxies SPARC &amp; 118 Éléments</title>
   <style>
@@ -67,7 +68,7 @@
 <style id="garde-lisibilite-select">:root{color-scheme:dark;}select{background-color:#0f172a !important;color:#f8fafc !important;border:1px solid #334155;color-scheme:dark;}select option,select optgroup{background-color:#0f172a !important;color:#f8fafc !important;}</style>
 </head>
 <body>
-  <iframe id="obs-frame" title="Observatoire 3D interactif" src="./terre/"></iframe>
+  <iframe id="obs-frame" title="Observatoire 3D interactif" src="./terre"></iframe>
   <nav class="top-pill" aria-label="Choix de l observatoire 3D">
     <button type="button" class="world-btn terre active" data-world="terre">🌍 Terre</button>
     <button type="button" class="world-btn soleil" data-world="soleil">☀️ Soleil</button>
@@ -129,6 +130,6 @@
     <p class="guide-text" id="gd-text"></p>
     <div class="guide-foot"><button type="button" class="dock-btn" id="gd-prev">← Précédent</button><button type="button" class="dock-btn active" id="gd-next">Suivant →</button></div>
   </section>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>
