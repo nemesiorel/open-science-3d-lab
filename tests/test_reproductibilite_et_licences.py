@@ -120,6 +120,8 @@ class TestReproductibiliteEtLicences(unittest.TestCase):
             "elements/avatar.glb",
             "vendor/GLTFLoader.js",
             "vendor/BufferGeometryUtils.js",
+            "pipelines/elements_catalogue.json",
+            "pipelines/terre_catalogue.json",
         ]
         for rel in interdits:
             self.assertFalse((ROOT / rel).exists(), f"Fichier parasite ou inutilisé encore présent : {rel}")
