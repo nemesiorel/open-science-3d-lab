@@ -9,11 +9,14 @@ Sources de référence :
 - Remick & Helmann (2023), The Periodic Table of Life, Advances in Microbial Physiology
 - WHO / ATSDR Toxicological Profiles, NIST Chemistry WebBook, IAEA LiveChart
 """
+import argparse
 import json
 import os
 from datetime import datetime, timezone
+from pathlib import Path
 
-OUT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "elements_catalogue.json")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+OUT_PATH = str(REPO_ROOT / "elements" / "elements_catalogue.json")
 
 # (z, symbole, nom, famille, periode, groupe, masse, etat_20c, en_pauling, radioactif, statut_vivant, abondance_croute_ppm, demi_vie)
 ELEMENTS_BASE = [
@@ -1055,7 +1058,7 @@ REACTIONS = [
     {"id": "gd-n", "a": "Gd", "b": "N", "equation": "Gd³⁺ + Chélateur azoté (DOTA) → [Gd(DOTA)]⁻", "produit": "Agent de contraste IRM sûr", "type": "medical", "violence": "douce", "conditions": "Complexation macrocyclique", "effet_vivant": "Neutralise la toxicité calcique du Gd³⁺ libre tout en gardant ses 7 électrons célibataires visibles en IRM.", "effet_nature": "Très stable, passe intact dans les eaux usées hospitalières.", "source": "Radiologie / Chimie"},
 ]
 
-def build():
+def build(out_path: str = OUT_PATH):
     elements = []
     for row in ELEMENTS_BASE:
         z, sym, nom, fam, per, grp, masse, etat, en, radio, statut, ppm, demi_vie = row
@@ -1101,12 +1104,24 @@ def build():
         "reactions": REACTIONS,
     }
 
-    with open(OUT_PATH, "w", encoding="utf-8") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    tmp = out_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(catalogue, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, out_path)
 
-    print(f"Catalogue généré : {OUT_PATH} ({len(elements)} éléments, {len(REACTIONS)} réactions)")
+    print(f"Catalogue généré : {out_path} ({len(elements)} éléments, {len(REACTIONS)} réactions)")
     print("Répartition vivant :", counts)
+    return catalogue
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Générateur déterministe du catalogue des 118 éléments IUPAC")
+    parser.add_argument("--output", default=OUT_PATH, help="Chemin du fichier elements_catalogue.json")
+    args = parser.parse_args(argv)
+    build(out_path=args.output)
+    return 0
 
 
 if __name__ == "__main__":
-    build()
+    raise SystemExit(main())

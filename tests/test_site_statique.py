@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# SIG-NOMINOMI | Author: KAMDEM FOTSO Patrick (nominomi) | B64: bm9taW5vbWktcGF0cmljay1jcmVhdGlvbi1zb3V2ZXJhaW5lLTIwMjY= | SHA256: af6152e817c761ccf74e9430053b2bd172802a3df02fd8a9bc8a13a415d40433 | KeyFP: f652572dc278490f
-"""test comportemental HTTP, pedagogique et securite pour open-science-3d-lab."""  # [NON SOURCÉ]
+"""Tests comportementaux HTTP, pédagogiques et sécurité pour open-science-3d-lab."""
 import functools
 import http.server
 import json
@@ -13,12 +12,12 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-class _SilentHandler(http.server.SimpleHTTPRequestHandler):  # [NON SOURCÉ]
+class _SilentHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
 
-class TestOpenScience3DLab(unittest.TestCase):  # [NON SOURCÉ]
+class TestOpenScience3DLab(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         handler = functools.partial(_SilentHandler, directory=ROOT)
@@ -33,29 +32,33 @@ class TestOpenScience3DLab(unittest.TestCase):  # [NON SOURCÉ]
         cls.httpd.server_close()
 
     def _get(self, path):
-        url = f"http://127.0.0.1:{self.port}{path}"  # [NON SOURCÉ]
+        url = f"http://127.0.0.1:{self.port}{path}"
         with urllib.request.urlopen(url, timeout=10) as resp:
             return resp.status, resp.read()
 
     def test_cname_et_nojekyll(self):
         with open(os.path.join(ROOT, "CNAME"), encoding="utf-8") as f:
-            self.assertEqual(f.read().strip(), "science.matourdecontrole.fr")  # [NON SOURCÉ]
-        self.assertTrue(os.path.isfile(os.path.join(ROOT, ".nojekyll")))  # [NON SOURCÉ]
+            self.assertEqual(f.read().strip(), "science.matourdecontrole.fr")
+        self.assertTrue(os.path.isfile(os.path.join(ROOT, ".nojekyll")))
 
     def test_routes_http_200_et_catalogues_json(self):
         routes = [
             "/",
-            "/app.js",  # [NON SOURCÉ]
-            "/vendor/three.module.js",  # [NON SOURCÉ]
-            "/terre/",  # [NON SOURCÉ]
-            "/terre/terre_catalogue.json",  # [NON SOURCÉ]
-            "/terre/assets/earth_atmos_2048.jpg",  # [NON SOURCÉ]
-            "/soleil/",  # [NON SOURCÉ]
-            "/sparc/",  # [NON SOURCÉ]
-            "/sparc/sparc_models.json",  # [NON SOURCÉ]
-            "/sparc/statistiques_aic_bic.json",  # [NON SOURCÉ]
-            "/elements/",  # [NON SOURCÉ]
-            "/elements/elements_catalogue.json",  # [NON SOURCÉ]
+            "/app.js",
+            "/vendor/three.module.js",
+            "/LICENSE",
+            "/SOURCES.md",
+            "/THIRD_PARTY_LICENSES.md",
+            "/terre/",
+            "/terre/terre_catalogue.json",
+            "/terre/assets/earth_atmos_2048.jpg",
+            "/soleil/",
+            "/sparc/",
+            "/sparc/sparc_models.json",
+            "/sparc/statistiques_aic_bic.json",
+            "/sparc/hypotheses_h1_h7.json",
+            "/elements/",
+            "/elements/elements_catalogue.json",
         ]
         for route in routes:
             status, body = self._get(route)
@@ -64,30 +67,32 @@ class TestOpenScience3DLab(unittest.TestCase):  # [NON SOURCÉ]
             if route.endswith(".json"):
                 json.loads(body.decode("utf-8"))
 
-    def test_pedagogie_equations_et_zero_reliquat_interne(self):  # [NON SOURCÉ]
-        with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:  # [NON SOURCÉ]
-            hub = f.read()  # [NON SOURCÉ]
-        for marker in (  # [NON SOURCÉ]
-            "btn-methods",  # [NON SOURCÉ]
-            "methods-drawer",  # [NON SOURCÉ]
-            "AIC",  # [NON SOURCÉ]
-            "BIC",  # [NON SOURCÉ]
-            "1/(d+1)",  # [NON SOURCÉ]
-            "./pipelines/calcul_sparc_zero_dogme.py",  # [NON SOURCÉ]
-            "./pipelines/calcul_aic_bic_residus.py",  # [NON SOURCÉ]
-            "./pipelines/calcul_observatoire_terre.py",  # [NON SOURCÉ]
-            "./pipelines/generer_catalogue_elements.py",  # [NON SOURCÉ]
-            "./pipelines/solveur_zauner_sic.py",  # [NON SOURCÉ]
+    def test_pedagogie_equations_et_zero_reliquat_interne(self):
+        with open(os.path.join(ROOT, "index.html"), encoding="utf-8") as f:
+            hub = f.read()
+        for marker in (
+            "btn-methods",
+            "methods-drawer",
+            "AIC",
+            "BIC",
+            "1/(d+1)",
+            "./pipelines/calcul_sparc_zero_dogme.py",
+            "./pipelines/calcul_aic_bic_residus.py",
+            "./pipelines/calcul_observatoire_terre.py",
+            "./pipelines/generer_catalogue_elements.py",
+            "./pipelines/solveur_zauner_sic.py",
+            "./SOURCES.md",
+            "./LICENSE",
         ):
-            self.assertIn(marker, hub, marker)  # [NON SOURCÉ]
-        for rel in ("index.html", "terre/index.html", "soleil/index.html", "sparc/index.html", "elements/index.html"):  # [NON SOURCÉ]
-            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:  # [NON SOURCÉ]
-                txt = f.read()  # [NON SOURCÉ]
-            for reliquat in ("← Métro", "Vitrine 10 €", 'value="__metro"'):  # [NON SOURCÉ]
-                self.assertNotIn(reliquat, txt, f"{reliquat} {rel}")  # [NON SOURCÉ]
-        with open(os.path.join(ROOT, "sparc/index.html"), encoding="utf-8") as f:  # [NON SOURCÉ]
-            sparc = f.read()  # [NON SOURCÉ]
-        self.assertIn("sparc-hud-non-overlap", sparc)  # [NON SOURCÉ]
+            self.assertIn(marker, hub, marker)
+        for rel in ("index.html", "terre/index.html", "soleil/index.html", "sparc/index.html", "elements/index.html"):
+            with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+                txt = f.read()
+            for reliquat in ("← Métro", "Vitrine 10 €", 'value="__metro"'):
+                self.assertNotIn(reliquat, txt, f"{reliquat} {rel}")
+        with open(os.path.join(ROOT, "sparc/index.html"), encoding="utf-8") as f:
+            sparc = f.read()
+        self.assertIn("sparc-hud-non-overlap", sparc)
 
     def test_aucune_fuite_locale_ou_privee(self):
         interdits = [
@@ -104,26 +109,28 @@ class TestOpenScience3DLab(unittest.TestCase):  # [NON SOURCÉ]
         cibles = [
             "index.html",
             "app.js",
-            "terre/index.html",  # [NON SOURCÉ]
-            "soleil/index.html",  # [NON SOURCÉ]
-            "sparc/index.html",  # [NON SOURCÉ]
-            "elements/index.html",  # [NON SOURCÉ]
+            "terre/index.html",
+            "soleil/index.html",
+            "sparc/index.html",
+            "elements/index.html",
         ]
         for rel in cibles:
             p = os.path.join(ROOT, rel)
             self.assertTrue(os.path.isfile(p), rel)
-            with open(p, encoding="utf-8") as f:  # [NON SOURCÉ]
-                txt = f.read()  # [NON SOURCÉ]
+            with open(p, encoding="utf-8") as f:
+                txt = f.read()
             for mot in interdits:
-                self.assertNotIn(mot, txt, f"{mot} {rel}")  # [NON SOURCÉ]
+                self.assertNotIn(mot, txt, f"{mot} {rel}")
 
     def test_pipelines_python_presents(self):
         for rel in (
-            "pipelines/calcul_sparc_zero_dogme.py",  # [NON SOURCÉ]
-            "pipelines/calcul_aic_bic_residus.py",  # [NON SOURCÉ]
-            "pipelines/calcul_observatoire_terre.py",  # [NON SOURCÉ]
-            "pipelines/generer_catalogue_elements.py",  # [NON SOURCÉ]
-            "pipelines/solveur_zauner_sic.py",  # [NON SOURCÉ]
+            "pipelines/calcul_sparc_zero_dogme.py",
+            "pipelines/calcul_aic_bic_residus.py",
+            "pipelines/calcul_hypotheses_h1_h7.py",
+            "pipelines/calcul_observatoire_terre.py",
+            "pipelines/generer_catalogue_elements.py",
+            "pipelines/solveur_zauner_sic.py",
+            "pipelines/run_all.py",
         ):
             self.assertTrue(os.path.isfile(os.path.join(ROOT, rel)), rel)
 

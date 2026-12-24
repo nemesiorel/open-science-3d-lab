@@ -7,22 +7,20 @@ Lit :
   - sparc/sparc_models.json
 Écrit :
   - sparc/hypotheses_h1_h7.json
-Et synchronise la fiche de résultats chiffrés dans le Codex Sciences via ajouter_fiche.py (si présent).
 """
 
+import argparse
 import json
 import math
 import os
 import random
 import statistics
-import subprocess
-import sys
+from pathlib import Path
 
-BASE = os.environ.get("OBSERVATOIRE_BASE") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TERRE_JSON = os.path.join(BASE, "terre", "terre_catalogue.json")
-SPARC_JSON = os.path.join(BASE, "sparc", "sparc_models.json")
-OUT_JSON = os.path.join(BASE, "sparc", "hypotheses_h1_h7.json")
-CODEX_CLI = os.environ.get("CODEX_CLI") or os.path.join(BASE, "codex-sciences", "ajouter_fiche.py")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+TERRE_JSON = str(REPO_ROOT / "terre" / "terre_catalogue.json")
+SPARC_JSON = str(REPO_ROOT / "sparc" / "sparc_models.json")
+OUT_JSON = str(REPO_ROOT / "sparc" / "hypotheses_h1_h7.json")
 
 
 def compute_h2_sparc_shear(sparc):
@@ -266,10 +264,10 @@ def compute_h7_assembly_benchmark():
     }
 
 
-def main():
-    with open(TERRE_JSON, encoding="utf-8") as f:
+def run_pipeline(terre_path: str = TERRE_JSON, sparc_path: str = SPARC_JSON, out_path: str = OUT_JSON) -> dict:
+    with open(terre_path, encoding="utf-8") as f:
         terre = json.load(f)
-    with open(SPARC_JSON, encoding="utf-8") as f:
+    with open(sparc_path, encoding="utf-8") as f:
         sparc = json.load(f)
 
     h1 = terre["africa_bias_audit"]
@@ -290,39 +288,28 @@ def main():
     h7 = compute_h7_assembly_benchmark()
 
     out = {"H1": h1, "H2": h2, "H3": h3, "H4": h4, "H5": h5, "H6": h6, "H7": h7}
-    tmp = OUT_JSON + ".tmp"
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    tmp = out_path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, OUT_JSON)
-    print(f"[OK] Résultats H1–H7 écrits dans {OUT_JSON}")
+    os.replace(tmp, out_path)
+    print(f"[OK] Résultats H1–H7 écrits dans {out_path}")
     print(f"  H2 SPARC : {h2['galaxies_analyzed']} galaxies, ratio cisaillement médian = {h2['median_shear_ratio_inner_over_outer']}x")
     print(f"  H3 Impact: Ek/Eg = {h3['canonical_earth_theia']['ratio_Ek_over_Eg']} ({h3['canonical_earth_theia']['regime']}), Terre 20%, Vénus 17%, Jupiter 8%")
     print(f"  H5 FFT   : T_gal = {h5['milky_way_orbital_period_myr']} Ma, pic DFT = {h5['fft_dominant_period_myr']} Ma")
     print(f"  H7 Assem : Règle = {h7['rule_chain_mean_assembly_index']} vs Hasard = {h7['random_chain_mean_assembly_index']} (ratio {h7['three_testable_numbers']['ratio_complexite_regle_vs_hasard']}x)")
+    return out
 
-    # Synchronisation automatique de la fiche chiffrée dans Codex Sciences
-    if os.path.isfile(CODEX_CLI):
-        cmd = [
-            sys.executable, CODEX_CLI,
-            "--id", "resultats-calcul-h1-h7",
-            "--titre", "Résultats chiffrés Python H1–H7 (calculés sur nos données locales SPARC & Terre)",
-            "--famille", "Hypothèses H1–H7",
-            "--nature", "Données & Biais",
-            "--resume", "Sortie réelle du calculateur Python unifié H1–H7 exécuté sans aucun chiffre inventé sur nos 175 galaxies SPARC, nos 54 603 séismes USGS, nos 4 383 jours ERA5 Makèpè et notre banc d'Assemblage.",
-            "--mecanisme", "Calculs reproductibles en Python pur : audit capteurs H1, cisaillement différentiel H2, bilan Ek/Eg Stewart-Leinhardt + débris Jackson-Wyatt H3, flux nutriments H4, DFT extinctions H5, table Dora/Titan H6, indice d'assemblage H7.",
-            "--element", f"H1 | Afrique & ERA5 Makèpè | {h1['africa_soil_earthquakes_m5']} séismes sol ({h1['africa_world_share_pct']} %), ERA5 max {h1['era5_makepe_max_gust_kmh']} km/h sur {h1['era5_makepe_days_1995_2006']} jours",
-            "--element", f"H2 | Cisaillement 175 galaxies SPARC | Ratio médian interne/externe = {h2['median_shear_ratio_inner_over_outer']}x · Tour Soleil Voie Lactée = {h2['milky_way_t_orbit_sun_myr']} Ma",
-            "--element", f"H3 | Impact Terre–Théia & 20 % retour | Ek/Eg = {h3['canonical_earth_theia']['ratio_Ek_over_Eg']} · Débris 10 Ma : 20 % Terre, 17 % Vénus, 8 % Jupiter",
-            "--element", f"H4 | Bilan nutritif planétaire | Bodélé = {h4['bodele_phosphorus_tons_per_year']} t/an phosphore · Foudre = {h4['lightning_nitrogen_fixation_tg_n_per_year'][0]}–{h4['lightning_nitrogen_fixation_tg_n_per_year'][1]} Tg N/an",
-            "--element", f"H5 | DFT 5 extinctions vs Voie Lactée | Période galactique = {h5['milky_way_orbital_period_myr']} Ma · Pic DFT = {h5['fft_dominant_period_myr']} Ma (moy. intervalles {h5['mean_interval_myr']} Ma)",
-            "--element", f"H6 | Sites profonds & Titan | {h6['sites_count']} milieux mesurés (Lost City -750 m, Mponeng -3 840 m, Dallol MgCl2, Titan méthane)",
-            "--element", f"H7 | Indice d'Assemblage (L=16) | Règle = {h7['rule_chain_mean_assembly_index']} vs Hasard = {h7['random_chain_mean_assembly_index']} · Seuil = {h7['three_testable_numbers']['seuil_emergence_index']} (ratio {h7['three_testable_numbers']['ratio_complexite_regle_vs_hasard']}x)",
-            "--source", "Lelli, McGaugh & Schombert (AJ, 2016 — SPARC local) & USGS/IBTrACS/NOAA/ERA5",
-            "--source", "Stewart & Leinhardt (ApJ, 2012) & Jackson & Wyatt (MNRAS, 2012)",
-            "--source", "Raup & Sepkoski (Science, 1982) & Sharma, Walker & Cronin (Nature, 2023)",
-        ]
-        subprocess.run(cmd, check=True)
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Calculateur scientifique unifié H1–H7")
+    parser.add_argument("--terre", default=TERRE_JSON, help="Chemin de terre_catalogue.json")
+    parser.add_argument("--sparc", default=SPARC_JSON, help="Chemin de sparc_models.json")
+    parser.add_argument("--output", default=OUT_JSON, help="Chemin de sortie hypotheses_h1_h7.json")
+    args = parser.parse_args(argv)
+    run_pipeline(terre_path=args.terre, sparc_path=args.sparc, out_path=args.output)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -29,7 +29,8 @@ class TestLaboSafe(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.paires = paires_labo()
-        cls.cat = json.load(open(CATALOGUE, encoding="utf-8"))
+        with open(CATALOGUE, encoding="utf-8") as f:
+            cls.cat = json.load(f)
         cls.reactions = {(r["a"], r["b"]) for r in cls.cat["reactions"]} | {
             (r["b"], r["a"]) for r in cls.cat["reactions"]
         }

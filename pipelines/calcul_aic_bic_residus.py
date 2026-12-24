@@ -3,7 +3,7 @@
 """
 Statistiques de parcimonie et de robustesse — SPARC (Lelli, McGaugh & Schombert 2016).
 
-Produit statistiques_aic_bic.json :
+Produit sparc/statistiques_aic_bic.json :
   1. AIC / BIC des 4 modèles sur l'échantillon complet et 3 sous-échantillons filtrés
      par l'inclinaison et la qualité (colonnes Inc et Q du catalogue Lelli 2016).
   2. Résidus moyens par décile de log10(g_bar) pour chaque modèle.
@@ -11,28 +11,54 @@ Produit statistiques_aic_bic.json :
      contre halo en 5 blocs radiaux par galaxie (2 paramètres par galaxie),
      plus le test d'extrapolation intérieur -> extérieur.
   4. Constat honnête sur l'Amas du Boulet (animation, pas ajustement).
+
+Reproductible sur clone frais : télécharge automatiquement SPARC_Lelli2016c.mrt si absent.
 """
 
+import argparse
 import json
 import math
 import os
-import statistics
+import urllib.request
+from pathlib import Path
 
-BASE = os.environ.get("OBSERVATOIRE_BASE") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MODULE = os.environ.get("OBSERVATOIRE_MODULE") or (
-    os.path.join(BASE, "sparc") if os.path.isdir(os.path.join(BASE, "sparc"))
-    else os.path.join(BASE, "modules", "observatoire-sparc"))
-MODELS = os.path.join(MODULE, "sparc_models.json")
-MRT = os.path.join(MODULE, "data", "SPARC_Lelli2016c.mrt")
-OUT = os.path.join(MODULE, "statistiques_aic_bic.json")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data" / "sparc"
+MODELS = REPO_ROOT / "sparc" / "sparc_models.json"
+MRT = DATA_DIR / "SPARC_Lelli2016c.mrt"
+OUT = REPO_ROOT / "sparc" / "statistiques_aic_bic.json"
+
+SPARC_MRT_URL = "https://astroweb.cwru.edu/SPARC/SPARC_Lelli2016c.mrt"
+USER_AGENT = "OpenScience3DLab-SPARCPipeline/1.0 (+https://github.com/nemesiorel/open-science-3d-lab)"
 
 KMS2_PER_KPC_TO_MS2 = 1e6 / 3.085677581491367e19
 A0_MIN, A0_MAX, A0_STEP = 40e-12, 260e-12, 1e-12
 
 
-def charger_catalogue():
+def ensure_sparc_mrt(mrt_path: Path, download: bool = True, force: bool = False) -> Path:
+    mrt_path = Path(mrt_path)
+    if mrt_path.is_file() and mrt_path.stat().st_size > 1_000 and not force:
+        return mrt_path
+    if not download:
+        raise FileNotFoundError(
+            f"Fichier {mrt_path} absent (mode --no-download actif). "
+            f"Relancez sans --no-download pour télécharger {SPARC_MRT_URL}."
+        )
+    mrt_path.parent.mkdir(parents=True, exist_ok=True)
+    print(f"[DL] {SPARC_MRT_URL} -> {mrt_path} ...")
+    req = urllib.request.Request(SPARC_MRT_URL, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        raw = resp.read()
+    tmp = mrt_path.with_suffix(mrt_path.suffix + ".tmp")
+    tmp.write_bytes(raw)
+    os.replace(tmp, mrt_path)
+    print(f"[OK] {mrt_path.name} ({len(raw):,} octets)")
+    return mrt_path
+
+
+def charger_catalogue(mrt_path: Path = MRT):
     inc, qual = {}, {}
-    with open(MRT, encoding="utf-8", errors="ignore") as f:
+    with open(mrt_path, encoding="utf-8", errors="ignore") as f:
         for ligne in f:
             p = ligne.split()
             if len(p) >= 18 and p[1].isdigit() and p[2].replace(".", "", 1).isdigit():
@@ -327,11 +353,12 @@ def extrapolation_interieur_exterieur(galaxies):
     }
 
 
-def main():
-    with open(MODELS, encoding="utf-8") as f:
+def run_pipeline(models_path: Path = MODELS, mrt_path: Path = MRT, output_path: Path = OUT, download: bool = True, force: bool = False) -> dict:
+    ensure_sparc_mrt(mrt_path, download=download, force=force)
+    with open(models_path, encoding="utf-8") as f:
         data = json.load(f)
     galaxies = data["galaxies"]
-    inc, qual = charger_catalogue()
+    inc, qual = charger_catalogue(mrt_path)
 
     def filtre(imin, qmax):
         return [g for g in galaxies if inc.get(g["name"], 0) > imin and qual.get(g["name"], 3) <= qmax]
@@ -363,8 +390,8 @@ def main():
     resume = {
         "meta": {
             "source": "SPARC — Lelli, McGaugh & Schombert (2016), https://astroweb.cwru.edu/SPARC/",
-            "fichier_modeles": "sparc_models.json",
-            "fichier_inclinaisons": "data/SPARC_Lelli2016c.mrt",
+            "fichier_modeles": "sparc/sparc_models.json",
+            "fichier_inclinaisons": "data/sparc/SPARC_Lelli2016c.mrt",
             "n_galaxies": len(galaxies),
             "n_points": len(gp_complet),
             "avertissement": (
@@ -390,10 +417,14 @@ def main():
         },
     }
 
-    with open(OUT, "w", encoding="utf-8") as f:
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = output_path.with_suffix(output_path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(resume, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, output_path)
 
-    print("OK -> %s" % OUT)
+    print("OK -> %s" % output_path)
     for nom, e in sorties.items():
         rar = next(x for x in e["models"] if x["key"] == "rar")
         halo = next(x for x in e["models"] if x["key"] == "halo")
@@ -404,6 +435,24 @@ def main():
           % (loo["rmse_oos"], loo["rmse_insample"], kfold["rmse_oos"]))
     print("Extrapolation 0.7 rmax : RAR ext=%s | Halo ext=%s km/s"
           % (extrap["rmse_rar_exterieur"], extrap["rmse_halo_exterieur"]))
+    return resume
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Calculateur AIC/BIC, résidus et validation croisée SPARC")
+    parser.add_argument("--models", type=Path, default=MODELS, help="Chemin de sparc_models.json")
+    parser.add_argument("--mrt", type=Path, default=MRT, help="Chemin du catalogue SPARC_Lelli2016c.mrt")
+    parser.add_argument("--output", type=Path, default=OUT, help="Chemin de statistiques_aic_bic.json")
+    parser.add_argument("--no-download", action="store_true", help="Désactive le téléchargement automatique du fichier .mrt")
+    parser.add_argument("--force", action="store_true", help="Force le retéléchargement de SPARC_Lelli2016c.mrt")
+    args = parser.parse_args(argv)
+    run_pipeline(
+        models_path=args.models,
+        mrt_path=args.mrt,
+        output_path=args.output,
+        download=not args.no_download,
+        force=args.force,
+    )
     return 0
 
 

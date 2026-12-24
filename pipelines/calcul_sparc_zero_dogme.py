@@ -9,18 +9,29 @@ Compare 4 modèles mathématiques directement sur les ~3 391 mesures Doppler bru
   2. rar_a0_elastic      (1 paramètre)   : Loi d'accélération radiale / réponse élastique du vide à 1 constante universelle a0
   3. power_law_free      (2 paramètres)  : Loi empirique libre en puissance g_obs = g_bar * (1 + (g_c / g_bar)^gamma)
   4. halo_iso_per_galaxy (350 paramètres): Halo sphérique pseudo-isotherme ajusté individuellement par galaxie (2 params x 175)
+
+Reproductible sur clone frais : télécharge automatiquement Rotmod_LTG.zip depuis astroweb.cwru.edu/SPARC/ si absent.
 """
 
+import argparse
 import glob
+import io
 import json
 import math
 import os
 import re
 import statistics
+import urllib.request
+import zipfile
+from pathlib import Path
 
-BASE = os.environ.get("OBSERVATOIRE_MODULE") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sparc")
-ROT_DIR = os.path.join(BASE, "data", "rotmod")
-JSON_OUT = os.path.join(BASE, "sparc_models.json")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data" / "sparc"
+ROT_DIR = DATA_DIR / "rotmod"
+JSON_OUT = REPO_ROOT / "sparc" / "sparc_models.json"
+
+SPARC_ROTMOD_URL = "https://astroweb.cwru.edu/SPARC/Rotmod_LTG.zip"
+USER_AGENT = "OpenScience3DLab-SPARCPipeline/1.0 (+https://github.com/nemesiorel/open-science-3d-lab)"
 
 # 1 (km/s)^2 / kpc = 10^6 / (3.085677581491367e19) m/s^2
 KMS2_PER_KPC_TO_MS2 = 1e6 / 3.085677581491367e19
@@ -28,9 +39,38 @@ UPS_DISK = 0.5
 UPS_BUL = 0.7
 
 
-def parse_sparc_galaxies():
+def ensure_sparc_rotmod(rot_dir: Path, download: bool = True, force: bool = False) -> Path:
+    rot_dir = Path(rot_dir)
+    existing = sorted(rot_dir.glob("*_rotmod.dat"))
+    if existing and not force:
+        return rot_dir
+    if not download:
+        raise FileNotFoundError(
+            f"Aucun fichier *_rotmod.dat dans {rot_dir} (mode --no-download actif). "
+            f"Relancez sans --no-download pour télécharger {SPARC_ROTMOD_URL}."
+        )
+    rot_dir.mkdir(parents=True, exist_ok=True)
+    print(f"[DL] {SPARC_ROTMOD_URL} -> {rot_dir} ...")
+    req = urllib.request.Request(SPARC_ROTMOD_URL, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=60) as resp:
+        raw = resp.read()
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        extracted = 0
+        for member in zf.infolist():
+            if member.is_dir() or not member.filename.endswith("_rotmod.dat"):
+                continue
+            target = rot_dir / Path(member.filename).name
+            target.write_bytes(zf.read(member))
+            extracted += 1
+    if extracted == 0:
+        raise RuntimeError(f"Archive {SPARC_ROTMOD_URL} vide : aucun *_rotmod.dat extrait")
+    print(f"[OK] {extracted} fichiers *_rotmod.dat extraits dans {rot_dir}")
+    return rot_dir
+
+
+def parse_sparc_galaxies(rot_dir: Path | str = ROT_DIR):
     galaxies = []
-    for path in sorted(glob.glob(os.path.join(ROT_DIR, "*_rotmod.dat"))):
+    for path in sorted(glob.glob(os.path.join(str(rot_dir), "*_rotmod.dat"))):
         name = os.path.basename(path).replace("_rotmod.dat", "")
         dist_mpc = None
         pts = []
@@ -105,6 +145,8 @@ def v_halo_iso(r, vbar, vinf, rc):
 
 
 def eval_metrics(pairs):
+    if not pairs:
+        raise ValueError("eval_metrics requiert au moins une paire (vobs, vpred, errv)")
     sq_errs = []
     abs_errs = []
     rel_errs = []
@@ -128,7 +170,6 @@ def eval_metrics(pairs):
 def optimize_rar_a0(all_pts):
     best_a0 = 1.2e-10
     best_sse = float("inf")
-    # Grille logarithmique puis affinage fin autour du minimum
     for i in range(40, 260):
         a0 = i * 1e-12
         sse = 0.0
@@ -163,7 +204,6 @@ def optimize_power_law(all_pts):
             if sse < best_sse:
                 best_sse = sse
                 best = (gc, gamma)
-    # Affinage local
     c0, g0 = best
     for dg in (-0.04, -0.02, -0.01, 0.0, 0.01, 0.02, 0.04):
         gamma = max(0.1, g0 + dg)
@@ -181,7 +221,6 @@ def fit_halo_galaxy(pts):
     rmax = max(p["r"] for p in pts)
     best = (vmax, max(rmax * 0.2, 0.5))
     best_sse = float("inf")
-    # Grille rapide 2D puis affinage
     v_grid = [vmax * f for f in (0.3, 0.5, 0.7, 0.85, 1.0, 1.15, 1.35)]
     rc_grid = [max(0.15, rmax * f) for f in (0.04, 0.1, 0.2, 0.35, 0.6, 1.0)]
     for vi in v_grid:
@@ -202,18 +241,18 @@ def fit_halo_galaxy(pts):
     return best
 
 
-def main():
-    galaxies = parse_sparc_galaxies()
+def run_pipeline(data_dir: Path = DATA_DIR, output_path: Path = JSON_OUT, download: bool = True, force: bool = False) -> dict:
+    rot_dir = Path(data_dir) / "rotmod"
+    ensure_sparc_rotmod(rot_dir, download=download, force=force)
+    galaxies = parse_sparc_galaxies(rot_dir)
+    if not galaxies:
+        raise RuntimeError(f"Aucune galaxie SPARC valide trouvée dans {rot_dir}")
     all_pts = [p for g in galaxies for p in g["points"]]
 
     best_a0 = optimize_rar_a0(all_pts)
     best_gc, best_gamma = optimize_power_law(all_pts)
 
-    pairs_bar = []
-    pairs_rar = []
-    pairs_pow = []
-    pairs_halo = []
-
+    pairs_bar, pairs_rar, pairs_pow, pairs_halo = [], [], [], []
     out_galaxies = []
     for g in galaxies:
         vinf, rc = fit_halo_galaxy(g["points"])
@@ -255,9 +294,7 @@ def main():
             "points": g_pts,
         })
 
-    # Tri par richesse de points décroissante pour mettre en avant les plus belles courbes (NGC3198, NGC2403, etc.)
     out_galaxies.sort(key=lambda x: (-len(x["points"]), x["name"]))
-
     m_bar = eval_metrics(pairs_bar)
     m_rar = eval_metrics(pairs_rar)
     m_pow = eval_metrics(pairs_pow)
@@ -299,15 +336,31 @@ def main():
         "galaxies": out_galaxies,
     }
 
-    with open(JSON_OUT, "w", encoding="utf-8") as f:
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = output_path.with_suffix(output_path.suffix + ".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
+    os.replace(tmp, output_path)
 
-    print(f"OK : {len(out_galaxies)} galaxies SPARC ({len(all_pts)} mesures Doppler brutes) calculées.")
+    print(f"OK : {len(out_galaxies)} galaxies SPARC ({len(all_pts)} mesures Doppler brutes) calculées -> {output_path}")
     print(f"  1) Matière visible seule (0 param)     : RMSE = {m_bar['rmse_kms']} km/s | Médiane err = {m_bar['median_rel_err_pct']} %")
     print(f"  2) Vide élastique RAR (1 param a0={best_a0:.3e} m/s^2) : RMSE = {m_rar['rmse_kms']} km/s | Médiane err = {m_rar['median_rel_err_pct']} %")
     print(f"  3) Loi puissance libre (2 params gc={best_gc:.2e}, g={best_gamma:.2f}) : RMSE = {m_pow['rmse_kms']} km/s | Médiane err = {m_pow['median_rel_err_pct']} %")
-    print(f"  4) Halo sphérique par galaxie (350 p.) : RMSE = {m_halo['rmse_kms']} km/s | Médiane err = {m_halo['median_rel_err_pct']} %")
+    print(f"  4) Halo sphérique par galaxie ({2 * len(out_galaxies)} p.) : RMSE = {m_halo['rmse_kms']} km/s | Médiane err = {m_halo['median_rel_err_pct']} %")
+    return payload
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Calculateur astrophysique SPARC (175 galaxies réelles)")
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR, help="Dossier de cache des archives SPARC")
+    parser.add_argument("--output", type=Path, default=JSON_OUT, help="Chemin du fichier sparc_models.json")
+    parser.add_argument("--no-download", action="store_true", help="Désactive le téléchargement automatique")
+    parser.add_argument("--force", action="store_true", help="Force le retéléchargement de Rotmod_LTG.zip")
+    args = parser.parse_args(argv)
+    run_pipeline(data_dir=args.data_dir, output_path=args.output, download=not args.no_download, force=args.force)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

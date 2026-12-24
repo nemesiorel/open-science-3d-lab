@@ -1,0 +1,20 @@
+[project]
+name = "open-science-3d-lab"
+version = "2.0.0"
+description = "Interactive 3D scientific observatories (Earth, Sun, 175 SPARC Galaxies, 118 IUPAC Elements) and reproducible pure-Python data pipelines."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [
+  { name = "Patrick Kamdem Fotso" }
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://science.matourdecontrole.fr/"
+Repository = "https://github.com/nemesiorel/open-science-3d-lab"
+Author = "https://matourdecontrole.fr/"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

@@ -25,10 +25,11 @@ import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE_DIR, "data")
-OUT_JSON = os.path.join(BASE_DIR, "terre_catalogue.json")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = str(REPO_ROOT / "data" / "terre")
+OUT_JSON = str(REPO_ROOT / "terre" / "terre_catalogue.json")
 
 YEAR_MIN = 1995
 YEAR_MAX = 2026
@@ -43,7 +44,7 @@ URLS = {
     "keraunos": "https://www.keraunos.org/",
 }
 
-USER_AGENT = "ArgonNemesis-ObservatoireTerre/1.0 (Local Scientific Lab)"
+USER_AGENT = "OpenScience3DLab-EarthPipeline/1.0 (+https://github.com/nemesiorel/open-science-3d-lab)"
 
 
 def http_get_bytes(url: str, timeout: int = 60) -> bytes:
@@ -638,13 +639,13 @@ def valider_catalogue(payload: dict) -> None:
             raise ValueError(f"Corrélation invalide pour {pair}: {rv}")
 
 
-def build_catalogue(download: bool = True, force: bool = False) -> dict:
-    os.makedirs(DATA_DIR, exist_ok=True)
-    usgs_path = os.path.join(DATA_DIR, "usgs_seismes_1995_2026.csv")
-    ibtracs_path = os.path.join(DATA_DIR, "ibtracs.since1980.list.v04r01.csv")
-    spc_path = os.path.join(DATA_DIR, "1950-2025_actual_tornadoes.csv")
-    ncei_path = os.path.join(DATA_DIR, "ncei_stormevents_2026.csv.gz")
-    land_path = os.path.join(DATA_DIR, "ne_110m_land.geojson")
+def build_catalogue(download: bool = True, force: bool = False, data_dir: str = DATA_DIR, out_json: str = OUT_JSON) -> dict:
+    os.makedirs(data_dir, exist_ok=True)
+    usgs_path = os.path.join(data_dir, "usgs_seismes_1995_2026.csv")
+    ibtracs_path = os.path.join(data_dir, "ibtracs.since1980.list.v04r01.csv")
+    spc_path = os.path.join(data_dir, "1950-2025_actual_tornadoes.csv")
+    ncei_path = os.path.join(data_dir, "ncei_stormevents_2026.csv.gz")
+    land_path = os.path.join(data_dir, "ne_110m_land.geojson")
 
     ncei_source_url = URLS["ncei_index"]
     if download:
@@ -803,7 +804,7 @@ def build_catalogue(download: bool = True, force: bool = False) -> dict:
             "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "year_min": YEAR_MIN,
             "year_max": YEAR_MAX,
-            "note_2026": "Année 2026 en cours jusqu'au 21 novembre 2026 (USGS + IBTrACS v04r01 + NOAA NCEI Storm Events 2026).",
+            "note_2026": f"Année 2026 en cours jusqu'au {datetime.now(timezone.utc).strftime('%Y-%m-%d')} (USGS + IBTrACS v04r01 + NOAA NCEI Storm Events 2026).",
             "sources": {
                 "earthquakes": URLS["usgs_api"],
                 "cyclones": URLS["ibtracs"],
@@ -892,25 +893,41 @@ def build_catalogue(download: bool = True, force: bool = False) -> dict:
 
     valider_catalogue(payload)
 
-    tmp = OUT_JSON + ".tmp"
+    os.makedirs(os.path.dirname(os.path.abspath(out_json)), exist_ok=True)
+    tmp = out_json + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, OUT_JSON)
-    size_mb = os.path.getsize(OUT_JSON) / (1024 * 1024)
-    print(f"[OK] Catalogue écrit : {OUT_JSON} ({size_mb:.2f} Mo)")
+    os.replace(tmp, out_json)
+    size_mb = os.path.getsize(out_json) / (1024 * 1024)
+    print(f"[OK] Catalogue écrit : {out_json} ({size_mb:.2f} Mo)")
     print(f"     Corrélations annuelles  : {corr['yearly_pearson']}")
     print(f"     Corrélations mensuelles : {corr['monthly_pearson']}")
     print(f"     Ratio saisonnalité max/min : {corr['seasonality_ratio_max_min']}")
     return payload
 
 
-def main():
+def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Agrégateur scientifique Observatoire Terre 1995–2026")
+    parser.add_argument("--data-dir", default=DATA_DIR, help="Dossier de cache des archives USGS/NOAA")
+    parser.add_argument("--output", default=OUT_JSON, help="Chemin du catalogue JSON de sortie")
     parser.add_argument("--no-download", action="store_true", help="Utilise uniquement les archives locales déjà téléchargées")
     parser.add_argument("--force", action="store_true", help="Retélécharge toutes les archives officielles")
-    args = parser.parse_args()
-    build_catalogue(download=not args.no_download, force=args.force)
+    parser.add_argument("--verify-only", action="store_true", help="Valide uniquement le catalogue JSON existant sans recalculer")
+    args = parser.parse_args(argv)
+    if args.verify_only:
+        with open(args.output, encoding="utf-8") as f:
+            payload = json.load(f)
+        valider_catalogue(payload)
+        t = payload["totals"]
+        print(
+            f"[OK] Catalogue Terre vérifié : {args.output} "
+            f"(M>=5: {t['earthquakes_m5']:,}, M>=6: {t['earthquakes_m6']:,}, "
+            f"cyclones: {t['cyclones']:,}, tornades: {t['tornadoes']:,})"
+        )
+        return 0
+    build_catalogue(download=not args.no_download, force=args.force, data_dir=args.data_dir, out_json=args.output)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

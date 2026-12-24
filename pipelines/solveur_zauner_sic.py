@@ -14,8 +14,11 @@ Implémente :
   4. L'optimisation riemannienne Barzilai-Borwein + Armijo par gradient de Wirtinger analytique
      sur le sous-espace propre de Zauner (et comparaison honnête avec C^d complet).
 """
+import argparse
 import cmath
+import json
 import math
+import os
 import random
 import sys
 import time
@@ -192,14 +195,14 @@ def _optimiser_dans_base(d, base, rng, deadline, cible_phi):
         gn2 = sum(abs(x) ** 2 for x in g)
 
         alpha = 0.08
-        for it in range(350):
-            if phi - cible_phi < 1e-12 or gn2 < 1e-22 or time.monotonic() >= deadline:
+        for it in range(600):
+            if phi - cible_phi < 1e-14 or gn2 < 1e-26 or time.monotonic() >= deadline:
                 break
             # Recherche linéaire Armijo le long de la rétraction sur la sphère
             step = alpha
             accepte = False
             c_old, g_old, phi_old = c, g, phi
-            for _ in range(14):
+            for _ in range(20):
                 cand = [c[a] - step * g[a] for a in range(m)]
                 nrm = math.sqrt(sum(abs(x) ** 2 for x in cand))
                 if nrm <= 1e-15:
@@ -225,16 +228,16 @@ def _optimiser_dans_base(d, base, rng, deadline, cible_phi):
             s_diff = [c[a] - c_old[a] for a in range(m)]
             y_diff = [g[a] - g_old[a] for a in range(m)]
             sy = sum((s_diff[a].conjugate() * y_diff[a]).real for a in range(m))
-            if sy > 1e-18:
+            if sy > 1e-22:
                 ss = sum(abs(x) ** 2 for x in s_diff)
-                alpha = min(max(ss / sy, 1e-4), 0.5)
+                alpha = min(max(ss / sy, 1e-5), 1.0)
             else:
                 alpha = 0.08
 
         if phi < meilleur_phi:
             meilleur_phi = phi
             meilleur_v = v
-        if meilleur_phi - cible_phi < 1e-11:
+        if meilleur_phi - cible_phi < 1e-13:
             break
 
     return meilleur_phi, meilleur_v
@@ -310,13 +313,30 @@ def comparer_zauner_vs_complet(d, budget_s=0.35, graine=99):
     }
 
 
-if __name__ == "__main__":
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Benchmark OQP #23 Zauner SIC-POVM (1 cœur, < 1 s/dimension)")
+    parser.add_argument("--dims", type=int, nargs="+", default=[2, 3, 4, 5, 6, 7, 8], help="Dimensions d à tester")
+    parser.add_argument("--budget", type=float, default=0.8, help="Budget temps max par dimension en secondes (<= 2.0)")
+    parser.add_argument("--json-out", default=None, help="Fichier JSON optionnel pour exporter les métriques")
+    args = parser.parse_args(argv)
+
     print("=== BENCHMARK OQP #23 ZAUNER SIC-POVM (1 COEUR, < 1.0s PAR DIMENSION) ===")
-    for d in (2, 3, 4, 5, 6, 7, 8):
-        res = chercher_fiduciaire_zauner(d, budget_s=0.8, graine=2026 + d)
+    summary = []
+    for d in args.dims:
+        res = chercher_fiduciaire_zauner(d, budget_s=args.budget, graine=2026 + d)
         print(
             f"  d={d} | dim_Zauner={res['dim_zauner']}/{d} | Phi_WH={res['phi_wh']:.10f} "
             f"(Welch={res['borne_welch']:.10f}, gap={res['gap_welch']:.2e}) | "
             f"eq_err={res['erreur_equiangularite']:.2e} | eig_res={res['residu_propre_zauner']:.1e} | "
             f"dt={res['temps_s']:.3f}s"
         )
+        summary.append({k: v for k, v in res.items() if k != "vecteur"})
+    if args.json_out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.json_out)), exist_ok=True)
+        with open(args.json_out, "w", encoding="utf-8") as f:
+            json.dump(summary, f, ensure_ascii=False, indent=2)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
